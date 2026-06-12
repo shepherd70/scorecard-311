@@ -1,0 +1,35 @@
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+
+# renv
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+
+# Quarto
+/.quarto/
+*_files/
+*_cache/
+_site/
+_freeze/
+
+# Output (rendered artifacts are reproducible)
+output/*
+!output/.gitkeep
+
+# Data (large/raw files stay local; commit only small reference data deliberately)
+data/raw/*
+!data/raw/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
