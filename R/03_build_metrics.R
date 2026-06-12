@@ -1,0 +1,76 @@
+# =============================================================================
+# PROJECT      : 311-scorecard
+# SCRIPT       : 03_build_metrics.R
+# AUTHOR       : Travis Shepherd
+# DATE         : 2026-06-12
+# DESCRIPTION  : Builds the responsiveness scorecard from the SQLite request
+#                store: per service_name x community resolution metrics with
+#                naive and Kaplan-Meier medians side by side, plus a citywide
+#                per-category reference table. Writes both to SQLite (for the
+#                Shiny app) and CSV (for inspection).
+# LOGIC        : 1. Read requests for the analysis period (default: last 3
+#                   full calendar years -- older operational practice differs
+#                   enough to muddy current-state comparisons)
+#                2. prep_survival_frame(): t_days + event with censoring at
+#                   the data snapshot
+#                3. build_scorecard() at category x community grain (min_n=30)
+#                4. rank_within_service(): within-category percentile ranks
+#                5. Citywide per-category rollup as the comparison baseline
+# DEPENDENCIES : see 00_setup.R
+# =============================================================================
+
+source(here::here("R", "00_setup.R"))
+
+ANALYSIS_FROM <- lubridate::floor_date(Sys.Date(), "year") - lubridate::years(3)
+
+con <- db_connect()
+on.exit(DBI::dbDisconnect(con), add = TRUE)
+
+requests <- DBI::dbGetQuery(con,
+  "SELECT * FROM requests WHERE requested_date >= ?",
+  params = list(format(ANALYSIS_FROM, "%Y-%m-%dT00:00:00"))) |>
+  dplyr::as_tibble()
+
+message(sprintf("Analysis frame: %s requests since %s",
+                format(nrow(requests), big.mark = ","), ANALYSIS_FROM))
+
+surv_df <- prep_survival_frame(requests)
+
+# Community x category scorecard ----------------------------------------------
+scorecard <- build_scorecard(surv_df, min_n = 30L) |>
+  rank_within_service()
+
+# Citywide per-category baseline ----------------------------------------------
+citywide <- surv_df |>
+  dplyr::filter(!is.na(service_name)) |>
+  tidyr::nest(.by = service_name) |>
+  dplyr::mutate(
+    n              = purrr::map_int(data, nrow),
+    pct_open       = purrr::map_dbl(data, ~ mean(.x$event == 0L)),
+    median_closed  = purrr::map_dbl(data, ~ stats::median(.x$t_days[.x$event == 1L])),
+    km_median_days = purrr::map_dbl(data, ~ km_median(.x$t_days, .x$event))
+  ) |>
+  dplyr::select(-data) |>
+  dplyr::arrange(dplyr::desc(n))
+
+# Persist -----------------------------------------------------------------------
+DBI::dbWriteTable(con, "scorecard", scorecard, overwrite = TRUE)
+DBI::dbWriteTable(con, "citywide",  citywide,  overwrite = TRUE)
+readr_ok <- requireNamespace("readr", quietly = TRUE)
+if (readr_ok) {
+  readr::write_csv(scorecard, here::here("output", "scorecard_comm_x_category.csv"))
+  readr::write_csv(citywide,  here::here("output", "citywide_by_category.csv"))
+} else {
+  utils::write.csv(scorecard, here::here("output", "scorecard_comm_x_category.csv"),
+                   row.names = FALSE)
+  utils::write.csv(citywide,  here::here("output", "citywide_by_category.csv"),
+                   row.names = FALSE)
+}
+
+message(sprintf(
+  "Scorecard built: %s category x community cells (%s scored at n >= 30)",
+  format(nrow(scorecard), big.mark = ","),
+  format(sum(!is.na(scorecard$km_median_days)), big.mark = ",")
+))
+message("Watch the backlog_gap column -- cells where KM median far exceeds ",
+        "the naive median are the chronic-backlog story leads.")
