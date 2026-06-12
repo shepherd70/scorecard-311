@@ -33,3 +33,7 @@ data/raw/*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Data stores (rebuildable from the API)
+data/processed/*.sqlite
+!data/processed/.gitkeep
