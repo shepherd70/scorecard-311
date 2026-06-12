@@ -21,9 +21,14 @@
 
 source(here::here("R", "00_setup.R"))
 
+# NOTE: Socrata JSON omits fields that are null in every sampled row, so a
+# sample of non-geolocated requests (location_type = "None") would falsely
+# report comm_code/comm_name/longitude/latitude as missing. Restrict the
+# sample to geolocated rows so all mappable fields appear.
 url <- build_soql_url(
   DATASET_311,
-  where = sprintf("%s > '2026-01-01T00:00:00'", COLUMN_MAP[["requested_date"]]),
+  where = sprintf("%s > '2026-01-01T00:00:00' AND comm_code IS NOT NULL",
+                  COLUMN_MAP[["requested_date"]]),
   limit = 25
 )
 message("Sampling: ", url)

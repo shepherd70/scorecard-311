@@ -34,6 +34,7 @@
 #' @export
 prep_survival_frame <- function(requests, snapshot = NULL) {
   df <- requests |>
+    dplyr::filter(!status %in% EXCLUDE_STATUSES) |>
     dplyr::mutate(
       requested_dt = lubridate::as_datetime(requested_date),
       closed_dt    = lubridate::as_datetime(closed_date),

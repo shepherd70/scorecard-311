@@ -37,8 +37,14 @@ COLUMN_MAP <- c(
 )
 
 # Status values treated as terminal (resolution complete) --------------------
-# Verify against discover-schema output; portal wording may differ.
-CLOSED_STATUSES <- c("CLOSED", "Closed")
+# Authoritative vocabulary from dataset metadata (2026-06-12), full-table counts:
+#   Closed 6,958,249 | Duplicate (Closed) 110,737 | Open 68,580 |
+#   Duplicate (Open) 1,942 | TO BE DELETED 103
+# Duplicate (Closed) is terminal. Whether duplicates belong in resolution-time
+# metrics at all is an analytic decision (tracker task 9); TO BE DELETED rows
+# should be excluded outright.
+CLOSED_STATUSES  <- c("Closed", "Duplicate (Closed)")
+EXCLUDE_STATUSES <- c("TO BE DELETED")
 
 # Ingest window: earliest date worth pulling ---------------------------------
 INGEST_START_DATE <- as.Date("2016-01-01")
