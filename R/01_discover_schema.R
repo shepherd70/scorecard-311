@@ -1,5 +1,5 @@
 # =============================================================================
-# PROJECT      : 311-scorecard
+# PROJECT      : scorecard-311
 # SCRIPT       : 01_discover_schema.R
 # AUTHOR       : Travis Shepherd
 # DATE         : 2026-06-12
@@ -71,7 +71,7 @@ if (status_field %in% live_cols) {
 # Snapshot for the repo record ------------------------------------------------
 snap_path <- here::here("docs", "schema_snapshot.txt")
 sink(snap_path)
-cat("311-scorecard schema snapshot --", format(Sys.time()), "\n\n")
+cat("scorecard-311 schema snapshot --", format(Sys.time()), "\n\n")
 str(sample_df, max.level = 1)
 cat("\nColumn map check:\n")
 print(check, n = Inf)

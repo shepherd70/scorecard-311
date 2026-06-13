@@ -1,11 +1,11 @@
-# 311-scorecard
+# scorecard-311
 
 Community-level responsiveness scorecard for City of Calgary 311 service
 requests. Answers, with appropriate statistical care: **which communities get
 faster service, for which request types, and is the gap systematic?**
 
 Data: [311 Service Requests](https://data.calgary.ca/Services-and-Amenities/311-Service-Requests/iahh-g8bj)
-(`iahh-g8bj`, ~2.7M rows, 2016–present, refreshed every 2h). Contains
+(`iahh-g8bj`, ~7.3M rows, 2016–present, refreshed every 2h). Contains
 information licensed under the Open Government Licence – City of Calgary.
 
 ## Why this isn't just another 311 dashboard
@@ -24,12 +24,20 @@ The City's own dashboards report request *volumes*. This project measures
    *within* `service_name`, never across categories.
 3. **Minimum cell size.** Category × community cells under n = 30 are
    reported but not scored.
+4. **Uncertainty on the rank.** The KM median is reported with its 95%
+   confidence bounds (`km_lcl`/`km_ucl`), and each cell carries a
+   `distinguishable_from_citywide` flag — `TRUE` only when the cell's CI
+   excludes the citywide-category median. The percentile rank stays on the
+   point estimate; the flag tells a reader which ranks are real versus noise
+   at small cell sizes.
 
 ## Setup (one time)
 
+Clone the repo, then restore the pinned package versions with `renv`. Opening R
+in the project root auto-bootstraps `renv` (via `renv/activate.R`); then:
+
 ```r
-install.packages(c("here", "RSocrata", "DBI", "RSQLite", "dplyr", "tidyr",
-                   "lubridate", "purrr", "survival", "readr"))
+renv::restore()   # installs the exact package versions recorded in renv.lock
 ```
 
 Register a free Socrata app token (https://evergreen.data.socrata.com/signup)
@@ -39,22 +47,9 @@ and add to `~/.Renviron`:
 YYC_APP_TOKEN=your_token_here
 ```
 
-Then initialize the repo (per house conventions — new branch per session,
-formatted commit messages):
-
-```
-cd C:\dev\311-scorecard
-git init -b main
-git add -A
-git commit -m "feat: scaffold 311-scorecard project
-
-- Socrata ingest pipeline (windowed, resumable, upsert on request_id)
-- Metric layer with naive + Kaplan-Meier resolution medians
-- Development tracker (22 tasks) in docs/
-- Column map config pending live-schema verification (run 01 first)"
-gh repo create shepherd70/311-scorecard --private --source . --push
-git checkout -b session/2026-06-12-schema-verification
-```
+Restart R so the token is picked up, then follow the run order below. Per house
+conventions, do session work on a `session/YYYY-MM-DD` branch and merge to `main`
+via PR (see PLAN.md working agreements).
 
 ## Run order
 
@@ -94,7 +89,9 @@ Verify against `docs/schema_snapshot.txt` after running step 1.
 | `agency` | Responsible business unit |
 | `comm_code` / `comm_name` | Community of the request |
 | `t_days` (derived) | Days to closure (event=1) or censoring (event=0) |
+| `km_lcl` / `km_ucl` (derived) | 95% confidence bounds on the KM median; NA when a bound is unreached |
 | `backlog_gap` (derived) | KM median − naive median; large ⇒ chronic backlog |
+| `distinguishable_from_citywide` (derived) | TRUE when a cell's KM-median CI excludes the citywide-category median |
 
 ## Known caveats to carry into any write-up
 

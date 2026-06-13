@@ -1,10 +1,10 @@
 # =============================================================================
-# PROJECT      : 311-scorecard
+# PROJECT      : scorecard-311
 # SCRIPT       : 02_ingest_requests.R
 # AUTHOR       : Travis Shepherd
 # DATE         : 2026-06-12
 # DESCRIPTION  : Incremental windowed ingest of the full 311 dataset
-#                (iahh-g8bj, ~2.7M rows, 2016 -> present) into SQLite.
+#                (iahh-g8bj, ~7.3M rows, 2016 -> present) into SQLite.
 #                Safe to interrupt and re-run: completed months are skipped
 #                via ingest_log, and rows upsert on request_id.
 # LOGIC        : 1. Generate monthly windows from INGEST_START_DATE
@@ -53,9 +53,11 @@ purrr::pwalk(
 total <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM requests")$n
 rng   <- DBI::dbGetQuery(con,
   "SELECT MIN(requested_date) AS lo, MAX(requested_date) AS hi FROM requests")
+# "Open" excludes terminal statuses AND EXCLUDE_STATUSES (e.g. TO BE DELETED),
+# matching what prep_survival_frame() actually analyses.
 open_n <- DBI::dbGetQuery(con, sprintf(
   "SELECT COUNT(*) AS n FROM requests WHERE status NOT IN (%s) OR status IS NULL",
-  paste(sprintf("'%s'", CLOSED_STATUSES), collapse = ", ")))$n
+  paste(sprintf("'%s'", c(CLOSED_STATUSES, EXCLUDE_STATUSES)), collapse = ", ")))$n
 
 message(sprintf(
   "Ingest complete: %s rows | %s -> %s | %s open/censored (%.1f%%)",

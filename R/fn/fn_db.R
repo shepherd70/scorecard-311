@@ -1,5 +1,5 @@
 # =============================================================================
-# PROJECT      : 311-scorecard
+# PROJECT      : scorecard-311
 # SCRIPT       : fn_db.R
 # AUTHOR       : Travis Shepherd
 # DATE         : 2026-06-12
@@ -12,6 +12,9 @@
 #                whole pipeline safely re-runnable (open requests get updated
 #                closed_date/status on later passes).
 # DEPENDENCIES : DBI, RSQLite, dplyr
+# NOTE         : Roxygen @export tags are forward-looking for the planned
+#                yyc.open package; these functions are source()d, not
+#                installed, so the tags are currently inert.
 # =============================================================================
 
 #' Open (and initialize) the project SQLite database
