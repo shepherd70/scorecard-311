@@ -10,6 +10,9 @@
 #                paging internally); both stay dataset-agnostic so they can be
 #                lifted into the future yyc.open package unchanged.
 # DEPENDENCIES : RSocrata, utils (URLencode)
+# NOTE         : Roxygen @export tags are forward-looking for the planned
+#                yyc.open package; these functions are source()d, not
+#                installed, so the tags are currently inert.
 # =============================================================================
 
 #' Build a Socrata SoQL resource URL

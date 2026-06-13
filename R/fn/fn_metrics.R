@@ -17,6 +17,9 @@
 #                resolution times are not comparable (a pothole and a tax
 #                inquiry carry different implicit SLAs).
 # DEPENDENCIES : dplyr, tidyr, purrr, survival, lubridate
+# NOTE         : Roxygen @export tags are forward-looking for the planned
+#                yyc.open package; these functions are source()d, not
+#                installed, so the tags are currently inert.
 # =============================================================================
 
 #' Prepare a survival-ready analysis frame from the requests table
