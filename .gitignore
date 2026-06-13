@@ -34,6 +34,8 @@ data/raw/*
 Thumbs.db
 desktop.ini
 
-# Data stores (rebuildable from the API)
-data/processed/*.sqlite
+# SQLite databases (large, rebuilt by the ingest script)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 !data/processed/.gitkeep
