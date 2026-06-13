@@ -1,5 +1,13 @@
 # scorecard-311 — Draft Development Plan
 
+> **Superseded (2026-06-13).** This is the original draft and predates
+> implementation; the built pipeline diverged from the file layout and task
+> breakdown below (e.g. numbered `R/00..03_*.R` + `R/fn/` modules and
+> plain-`Rscript` tests, not `R/clean.R` / `app/` / `data/sla_targets.csv` /
+> testthat; the open questions on portal and dataset are answered in
+> `config/column_map.R`). See **README.md** for the current structure and run
+> order. Retained for historical design context only.
+
 **Status:** Draft v0.1 (2026-06-12)
 **Deliverables:** Quarto scorecard report + Shiny explorer
 **Data source:** City open-data portal (Socrata/CKAN CSV or API)
