@@ -24,6 +24,12 @@ The City's own dashboards report request *volumes*. This project measures
    *within* `service_name`, never across categories.
 3. **Minimum cell size.** Category × community cells under n = 30 are
    reported but not scored.
+4. **Uncertainty on the rank.** The KM median is reported with its 95%
+   confidence bounds (`km_lcl`/`km_ucl`), and each cell carries a
+   `distinguishable_from_citywide` flag — `TRUE` only when the cell's CI
+   excludes the citywide-category median. The percentile rank stays on the
+   point estimate; the flag tells a reader which ranks are real versus noise
+   at small cell sizes.
 
 ## Setup (one time)
 
@@ -83,7 +89,9 @@ Verify against `docs/schema_snapshot.txt` after running step 1.
 | `agency` | Responsible business unit |
 | `comm_code` / `comm_name` | Community of the request |
 | `t_days` (derived) | Days to closure (event=1) or censoring (event=0) |
+| `km_lcl` / `km_ucl` (derived) | 95% confidence bounds on the KM median; NA when a bound is unreached |
 | `backlog_gap` (derived) | KM median − naive median; large ⇒ chronic backlog |
+| `distinguishable_from_citywide` (derived) | TRUE when a cell's KM-median CI excludes the citywide-category median |
 
 ## Known caveats to carry into any write-up
 

@@ -36,11 +36,9 @@ message(sprintf("Analysis frame: %s requests since %s",
 
 surv_df <- prep_survival_frame(requests)
 
-# Community x category scorecard ----------------------------------------------
-scorecard <- build_scorecard(surv_df, min_n = 30L) |>
-  rank_within_service()
-
 # Citywide per-category baseline ----------------------------------------------
+# Built first so it can serve as the reference for the scorecard's
+# distinguishable-from-citywide flag.
 citywide <- surv_df |>
   dplyr::filter(!is.na(service_name)) |>
   tidyr::nest(.by = service_name) |>
@@ -48,10 +46,17 @@ citywide <- surv_df |>
     n              = purrr::map_int(data, nrow),
     pct_open       = purrr::map_dbl(data, ~ mean(.x$event == 0L)),
     median_closed  = purrr::map_dbl(data, ~ stats::median(.x$t_days[.x$event == 1L])),
-    km_median_days = purrr::map_dbl(data, ~ km_median(.x$t_days, .x$event))
+    km             = purrr::map(data, ~ km_median_ci(.x$t_days, .x$event)),
+    km_median_days = purrr::map_dbl(km, "median"),
+    km_lcl         = purrr::map_dbl(km, "lcl"),
+    km_ucl         = purrr::map_dbl(km, "ucl")
   ) |>
-  dplyr::select(-data) |>
+  dplyr::select(-data, -km) |>
   dplyr::arrange(dplyr::desc(n))
+
+# Community x category scorecard ----------------------------------------------
+scorecard <- build_scorecard(surv_df, min_n = 30L) |>
+  rank_within_service(citywide)
 
 # Persist -----------------------------------------------------------------------
 DBI::dbWriteTable(con, "scorecard", scorecard, overwrite = TRUE)

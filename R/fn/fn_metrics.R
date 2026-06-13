@@ -75,7 +75,31 @@ prep_survival_frame <- function(requests, snapshot = NULL) {
   scored |> dplyr::filter(t_days >= 0)
 }
 
+#' Kaplan-Meier median resolution time and 95% CI for one group
+#'
+#' Single survfit returning the median resolution time and its 95% confidence
+#' bounds. A bound is NA when the survival curve does not descend far enough
+#' for survival:: to report it (e.g. the upper bound is unreached while a large
+#' share of requests remain open) -- a genuine "we can't say" rather than zero.
+#'
+#' @param t_days Numeric vector. Time to closure or censoring, in days.
+#' @param event Integer vector. 1 = closed, 0 = censored.
+#' @return Named numeric vector c(median, lcl, ucl) in days; all NA when the
+#'   group is empty or has no events.
+#' @export
+km_median_ci <- function(t_days, event) {
+  if (length(t_days) == 0L || sum(event) == 0L) {
+    return(c(median = NA_real_, lcl = NA_real_, ucl = NA_real_))
+  }
+  tab <- summary(survival::survfit(survival::Surv(t_days, event) ~ 1))$table
+  c(median = unname(tab["median"]),
+    lcl    = unname(tab["0.95LCL"]),
+    ucl    = unname(tab["0.95UCL"]))
+}
+
 #' Kaplan-Meier median resolution time for one group
+#'
+#' Thin wrapper on km_median_ci() returning just the point median.
 #'
 #' @param t_days Numeric vector. Time to closure or censoring, in days.
 #' @param event Integer vector. 1 = closed, 0 = censored.
@@ -83,9 +107,7 @@ prep_survival_frame <- function(requests, snapshot = NULL) {
 #'   never crosses 0.5 (more than half the requests remain open).
 #' @export
 km_median <- function(t_days, event) {
-  if (length(t_days) == 0L || sum(event) == 0L) return(NA_real_)
-  fit <- survival::survfit(survival::Surv(t_days, event) ~ 1)
-  unname(summary(fit)$table["median"])
+  unname(km_median_ci(t_days, event)["median"])
 }
 
 #' Build the scorecard: metrics per service_name x community
@@ -94,7 +116,8 @@ km_median <- function(t_days, event) {
 #' @param min_n Integer scalar. Minimum requests for a cell to be scored;
 #'   smaller cells return NA metrics (too noisy to rank). Default 30.
 #' @return Tibble: one row per service_name x comm_name with n, n_closed,
-#'   pct_open, naive median/IQR (closed only), and km_median_days.
+#'   pct_open, naive median/IQR (closed only), and the KM median with its 95%
+#'   confidence bounds (km_median_days, km_lcl, km_ucl).
 #' @export
 build_scorecard <- function(surv_df, min_n = 30L) {
   surv_df |>
@@ -104,6 +127,8 @@ build_scorecard <- function(surv_df, min_n = 30L) {
       metrics = purrr::map(data, function(d) {
         n        <- nrow(d)
         closed   <- d$t_days[d$event == 1L]
+        km       <- if (n >= min_n) km_median_ci(d$t_days, d$event)
+                    else c(median = NA_real_, lcl = NA_real_, ucl = NA_real_)
         dplyr::tibble(
           n              = n,
           n_closed       = length(closed),
@@ -111,7 +136,9 @@ build_scorecard <- function(surv_df, min_n = 30L) {
           median_closed  = if (n >= min_n) stats::median(closed) else NA_real_,
           iqr_lo         = if (n >= min_n) stats::quantile(closed, 0.25, names = FALSE) else NA_real_,
           iqr_hi         = if (n >= min_n) stats::quantile(closed, 0.75, names = FALSE) else NA_real_,
-          km_median_days = if (n >= min_n) km_median(d$t_days, d$event) else NA_real_
+          km_median_days = km[["median"]],
+          km_lcl         = km[["lcl"]],
+          km_ucl         = km[["ucl"]]
         )
       })
     ) |>
@@ -126,15 +153,39 @@ build_scorecard <- function(surv_df, min_n = 30L) {
 #' Rank communities within a service category
 #'
 #' Percentile rank of KM median within each service_name -- the scorecard's
-#' headline equity comparison. Lower percentile = faster service.
+#' headline equity comparison. Lower percentile = faster service. The point
+#' rank is noisy at small cell sizes, so when a citywide reference is supplied
+#' each cell is also flagged for whether its 95% KM-median CI excludes the
+#' citywide-category median (i.e. whether the gap is distinguishable from
+#' sampling noise). The ranking itself stays on the point estimate; the flag
+#' tells a reader which ranks to trust.
 #'
 #' @param scorecard Tibble from build_scorecard().
-#' @return Input tibble with added km_pctile column (0-1, within category).
+#' @param citywide Tibble from the citywide per-category rollup (must contain
+#'   service_name and km_median_days), or NULL. When supplied, adds
+#'   citywide_km_median and distinguishable_from_citywide.
+#' @return Input tibble with added km_pctile (0-1, within category) and, when
+#'   citywide is given, citywide_km_median plus distinguishable_from_citywide
+#'   (TRUE = the cell's 95% CI excludes the citywide median; NA when either
+#'   bound is unreached and the comparison can't be made).
 #' @export
-rank_within_service <- function(scorecard) {
-  scorecard |>
+rank_within_service <- function(scorecard, citywide = NULL) {
+  out <- scorecard |>
     dplyr::mutate(
       km_pctile = dplyr::percent_rank(km_median_days),
       .by = service_name
+    )
+  if (is.null(citywide)) return(out)
+
+  ref <- citywide |>
+    dplyr::select(service_name, citywide_km_median = km_median_days)
+  out |>
+    dplyr::left_join(ref, by = "service_name") |>
+    dplyr::mutate(
+      distinguishable_from_citywide = dplyr::if_else(
+        is.na(km_lcl) | is.na(km_ucl) | is.na(citywide_km_median),
+        NA,
+        citywide_km_median < km_lcl | citywide_km_median > km_ucl
+      )
     )
 }
