@@ -17,7 +17,6 @@
 # Socrata dataset identifiers ------------------------------------------------
 SOCRATA_DOMAIN     <- "data.calgary.ca"
 DATASET_311        <- "iahh-g8bj"   # 311 Service Requests, 2016 -> present
-DATASET_311_CURR   <- "arf6-qysm"   # 311 Service Requests, current year
 
 # Field map: internal_name = "socrata_api_field_name" -----------------------
 # VERIFY with 01_discover_schema.R before trusting downstream metrics.
