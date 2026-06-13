@@ -33,3 +33,8 @@ data/raw/*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# SQLite databases (large, rebuilt by the ingest script)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
