@@ -52,7 +52,7 @@ prep_survival_frame <- function(requests, snapshot = NULL) {
             " rows with closed_date < requested_date dropped (data errors).")
   }
 
-  df |>
+  scored <- df |>
     dplyr::anti_join(bad, by = "request_id") |>
     dplyr::mutate(
       event  = dplyr::if_else(status %in% CLOSED_STATUSES & !is.na(closed_dt), 1L, 0L),
@@ -61,8 +61,15 @@ prep_survival_frame <- function(requests, snapshot = NULL) {
         as.numeric(difftime(closed_dt, requested_dt, units = "days")),
         as.numeric(difftime(snapshot,  requested_dt, units = "days"))
       )
-    ) |>
-    dplyr::filter(t_days >= 0)
+    )
+
+  neg <- sum(scored$t_days < 0, na.rm = TRUE)
+  if (neg > 0L) {
+    message(format(neg, big.mark = ","),
+            " rows with negative time dropped (requested_date after snapshot).")
+  }
+
+  scored |> dplyr::filter(t_days >= 0)
 }
 
 #' Kaplan-Meier median resolution time for one group
