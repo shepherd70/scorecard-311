@@ -27,9 +27,11 @@ The City's own dashboards report request *volumes*. This project measures
 
 ## Setup (one time)
 
+Clone the repo, then restore the pinned package versions with `renv`. Opening R
+in the project root auto-bootstraps `renv` (via `renv/activate.R`); then:
+
 ```r
-install.packages(c("here", "RSocrata", "DBI", "RSQLite", "dplyr", "tidyr",
-                   "lubridate", "purrr", "survival", "readr"))
+renv::restore()   # installs the exact package versions recorded in renv.lock
 ```
 
 Register a free Socrata app token (https://evergreen.data.socrata.com/signup)
@@ -39,22 +41,9 @@ and add to `~/.Renviron`:
 YYC_APP_TOKEN=your_token_here
 ```
 
-Then initialize the repo (per house conventions — new branch per session,
-formatted commit messages):
-
-```
-cd C:\dev\311-scorecard
-git init -b main
-git add -A
-git commit -m "feat: scaffold 311-scorecard project
-
-- Socrata ingest pipeline (windowed, resumable, upsert on request_id)
-- Metric layer with naive + Kaplan-Meier resolution medians
-- Development tracker (22 tasks) in docs/
-- Column map config pending live-schema verification (run 01 first)"
-gh repo create shepherd70/311-scorecard --private --source . --push
-git checkout -b session/2026-06-12-schema-verification
-```
+Restart R so the token is picked up, then follow the run order below. Per house
+conventions, do session work on a `session/YYYY-MM-DD` branch and merge to `main`
+via PR (see PLAN.md working agreements).
 
 ## Run order
 
