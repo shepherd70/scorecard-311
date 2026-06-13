@@ -1,5 +1,5 @@
 # =============================================================================
-# PROJECT      : 311-scorecard
+# PROJECT      : scorecard-311
 # SCRIPT       : column_map.R
 # AUTHOR       : Travis Shepherd
 # DATE         : 2026-06-12

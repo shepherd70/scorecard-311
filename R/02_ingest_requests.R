@@ -1,5 +1,5 @@
 # =============================================================================
-# PROJECT      : 311-scorecard
+# PROJECT      : scorecard-311
 # SCRIPT       : 02_ingest_requests.R
 # AUTHOR       : Travis Shepherd
 # DATE         : 2026-06-12

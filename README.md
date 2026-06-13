@@ -1,4 +1,4 @@
-# 311-scorecard
+# scorecard-311
 
 Community-level responsiveness scorecard for City of Calgary 311 service
 requests. Answers, with appropriate statistical care: **which communities get
