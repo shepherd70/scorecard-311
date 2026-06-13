@@ -53,9 +53,11 @@ purrr::pwalk(
 total <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM requests")$n
 rng   <- DBI::dbGetQuery(con,
   "SELECT MIN(requested_date) AS lo, MAX(requested_date) AS hi FROM requests")
+# "Open" excludes terminal statuses AND EXCLUDE_STATUSES (e.g. TO BE DELETED),
+# matching what prep_survival_frame() actually analyses.
 open_n <- DBI::dbGetQuery(con, sprintf(
   "SELECT COUNT(*) AS n FROM requests WHERE status NOT IN (%s) OR status IS NULL",
-  paste(sprintf("'%s'", CLOSED_STATUSES), collapse = ", ")))$n
+  paste(sprintf("'%s'", c(CLOSED_STATUSES, EXCLUDE_STATUSES)), collapse = ", ")))$n
 
 message(sprintf(
   "Ingest complete: %s rows | %s -> %s | %s open/censored (%.1f%%)",
