@@ -38,3 +38,4 @@ desktop.ini
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+!data/processed/.gitkeep

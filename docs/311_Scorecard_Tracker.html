@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>311 Scorecard — Development Tracker</title>
+<style>
+  :root {
+    --bg: #0f1726; --panel: #16213a; --panel-2: #1c2a4a;
+    --ink: #e8ecf4; --muted: #8fa0bf; --line: #2a3a5e;
+    --accent: #5b9bd5; --done: #4cc38a; --prog: #e8b34b; --todo: #56698f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; padding: 28px; }
+  h1 { font-size: 1.35rem; font-weight: 600; letter-spacing: .3px; }
+  .sub { color: var(--muted); font-size: .85rem; margin: 4px 0 22px; }
+  #warn { display: none; background: #4a2c2c; border: 1px solid #7a4444;
+          border-radius: 8px; padding: 10px 14px; margin-bottom: 18px;
+          font-size: .85rem; }
+  .summary { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; padding: 14px 18px; min-width: 130px; }
+  .card .num { font-size: 1.5rem; font-weight: 700; }
+  .card .lbl { color: var(--muted); font-size: .75rem; text-transform: uppercase;
+               letter-spacing: .8px; }
+  .filters { margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters button { background: var(--panel-2); color: var(--muted);
+          border: 1px solid var(--line); border-radius: 16px; padding: 5px 14px;
+          cursor: pointer; font-size: .8rem; }
+  .filters button.active { background: var(--accent); color: #0f1726;
+          border-color: var(--accent); font-weight: 600; }
+  .program { background: var(--panel); border: 1px solid var(--line);
+          border-radius: 12px; margin-bottom: 18px; overflow: hidden; }
+  .program > header { padding: 12px 18px; display: flex; align-items: center;
+          justify-content: space-between; background: var(--panel-2); }
+  .program h2 { font-size: .95rem; font-weight: 600; }
+  .bar { height: 6px; width: 180px; background: var(--todo); border-radius: 3px;
+         overflow: hidden; }
+  .bar > div { height: 100%; background: var(--done); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 9px 18px; border-top: 1px solid var(--line);
+       vertical-align: top; font-size: .88rem; }
+  td.id { color: var(--muted); width: 40px; }
+  td.ms { color: var(--muted); width: 90px; white-space: nowrap; }
+  td.st { width: 120px; }
+  .pill { display: inline-block; border-radius: 12px; padding: 2px 10px;
+          font-size: .72rem; font-weight: 600; letter-spacing: .4px; }
+  .pill.complete    { background: rgba(76,195,138,.15); color: var(--done); }
+  .pill.in-progress { background: rgba(232,179,75,.15);  color: var(--prog); }
+  .pill.not-started { background: rgba(86,105,143,.2);   color: var(--muted); }
+  .note { color: var(--muted); font-size: .78rem; margin-top: 3px; }
+</style>
+</head>
+<body>
+<h1>311 Responsiveness Scorecard — Development Tracker</h1>
+<p class="sub">Dataset iahh-g8bj · data.calgary.ca · state file: docs/311-tracker-state.json</p>
+<div id="warn">Could not load <code>311-tracker-state.json</code> (browser blocked file://
+fetch). Statuses shown as not-started. Serve the folder instead:
+<code>python -m http.server</code> in the project root, then open
+<code>localhost:8000/docs/311_Scorecard_Tracker.html</code>.</div>
+<div class="summary" id="summary"></div>
+<div class="filters" id="filters"></div>
+<div id="programs"></div>
+
+<script>
+// ---- TASK DEFINITIONS (edit ONLY this array + the state JSON; keep in sync) ----
+const TASKS = [
+  {id: 1,  program: 'Data Pipeline',        milestone: 'Draft 1', task: 'Register Socrata app token and add YYC_APP_TOKEN to .Renviron'},
+  {id: 2,  program: 'Data Pipeline',        milestone: 'Draft 1', task: 'Run 01_discover_schema.R; correct config/column_map.R against live fields'},
+  {id: 3,  program: 'Data Pipeline',        milestone: 'Draft 1', task: 'Verify CLOSED_STATUSES covers all terminal status values observed'},
+  {id: 4,  program: 'Data Pipeline',        milestone: 'Draft 1', task: 'Run full historical ingest; validate row count vs portal (~2.7M)'},
+  {id: 5,  program: 'Data Pipeline',        milestone: 'Draft 1', task: 'Spot-check 20 ingested requests against portal records for field fidelity'},
+  {id: 6,  program: 'Data Pipeline',        milestone: 'Draft 2', task: 'Add scheduled trailing-6-month refresh via Windows Task Scheduler'},
+  {id: 7,  program: 'Metric Layer',         milestone: 'Draft 1', task: 'Run 03_build_metrics.R; review scorecard and citywide outputs'},
+  {id: 8,  program: 'Metric Layer',         milestone: 'Draft 1', task: 'Validate KM vs naive medians on 3 high-volume categories'},
+  {id: 9,  program: 'Metric Layer',         milestone: 'Draft 1', task: 'Define exclusion rules for administrative / auto-closed request types'},
+  {id: 10, program: 'Metric Layer',         milestone: 'Draft 2', task: 'Add per-household normalization (locate community profiles dataset ID)'},
+  {id: 11, program: 'Metric Layer',         milestone: 'Draft 2', task: 'Add seasonal handling for snow/ice categories (winter-only denominators)'},
+  {id: 12, program: 'Equity Overlay',       milestone: 'Draft 2', task: 'Locate and ingest community equity / SDoH index dataset from portal'},
+  {id: 13, program: 'Equity Overlay',       milestone: 'Draft 2', task: 'Test responsiveness vs equity index association (within-category)'},
+  {id: 14, program: 'Shiny Dashboard',      milestone: 'Draft 2', task: 'Scaffold module-based Shiny app (dark-panel pattern) in shiny/'},
+  {id: 15, program: 'Shiny Dashboard',      milestone: 'Draft 2', task: 'Community detail module: category table + KM survival curves'},
+  {id: 16, program: 'Shiny Dashboard',      milestone: 'Draft 2', task: 'Citywide ranking module with min_n and category filters'},
+  {id: 17, program: 'Data Story',           milestone: 'Final',   task: 'Draft case-file data story with Open/Closed/Inconclusive verdicts'},
+  {id: 18, program: 'Data Story',           milestone: 'Final',   task: 'Select 3 headline findings from backlog_gap outliers'},
+  {id: 19, program: 'Documentation',        milestone: 'Draft 1', task: 'Complete README data dictionary after schema confirmation'},
+  {id: 20, program: 'Testing & QA',         milestone: 'Draft 2', task: 'Unit tests for fn_metrics using synthetic censored data with known KM median'},
+  {id: 21, program: 'Testing & QA',         milestone: 'Draft 2', task: 'Edge-case tests for map_columns (missing fields, zero-row windows)'},
+  {id: 22, program: 'Deployment & Rollout', milestone: 'Final',   task: 'Publish dashboard with City of Calgary attribution per Open Government Licence'}
+];
+
+const PROGRAM_ORDER = ['Data Pipeline','Metric Layer','Equity Overlay',
+  'Shiny Dashboard','Data Story','Documentation','Testing & QA','Deployment & Rollout'];
+const LABELS = {'complete':'Complete','in-progress':'In Progress','not-started':'Not Started'};
+let activeFilter = 'all';
+
+async function loadState() {
+  try {
+    const r = await fetch('311-tracker-state.json', {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    document.getElementById('warn').style.display = 'block';
+    return Object.fromEntries(TASKS.map(t => [String(t.id), {status:'not-started', notes:''}]));
+  }
+}
+
+function render(state) {
+  const get = id => state[String(id)] || {status:'not-started', notes:''};
+  const counts = {complete:0,'in-progress':0,'not-started':0};
+  TASKS.forEach(t => counts[get(t.id).status] = (counts[get(t.id).status]||0)+1);
+
+  document.getElementById('summary').innerHTML = `
+    <div class="card"><div class="num">${TASKS.length}</div><div class="lbl">Total</div></div>
+    <div class="card"><div class="num" style="color:var(--done)">${counts.complete}</div><div class="lbl">Complete</div></div>
+    <div class="card"><div class="num" style="color:var(--prog)">${counts['in-progress']}</div><div class="lbl">In Progress</div></div>
+    <div class="card"><div class="num" style="color:var(--muted)">${counts['not-started']}</div><div class="lbl">Not Started</div></div>`;
+
+  document.getElementById('filters').innerHTML =
+    ['all','not-started','in-progress','complete'].map(f =>
+      `<button class="${f===activeFilter?'active':''}" onclick="setFilter('${f}')">
+       ${f==='all'?'All':LABELS[f]}</button>`).join('');
+
+  document.getElementById('programs').innerHTML = PROGRAM_ORDER.map(p => {
+    const rows = TASKS.filter(t => t.program === p)
+      .filter(t => activeFilter==='all' || get(t.id).status===activeFilter);
+    if (!rows.length) return '';
+    const all = TASKS.filter(t => t.program === p);
+    const done = all.filter(t => get(t.id).status==='complete').length;
+    return `<section class="program">
+      <header><h2>${p} <span style="color:var(--muted);font-weight:400">
+        ${done}/${all.length}</span></h2>
+        <div class="bar"><div style="width:${all.length?100*done/all.length:0}%"></div></div>
+      </header>
+      <table>${rows.map(t => {
+        const s = get(t.id);
+        return `<tr><td class="id">${t.id}</td><td class="ms">${t.milestone}</td>
+          <td>${t.task}${s.notes?`<div class="note">${s.notes}</div>`:''}</td>
+          <td class="st"><span class="pill ${s.status}">${LABELS[s.status]}</span></td></tr>`;
+      }).join('')}</table></section>`;
+  }).join('');
+}
+
+let STATE;
+function setFilter(f){ activeFilter = f; render(STATE); }
+loadState().then(s => { STATE = s; render(s); });
+</script>
+</body>
+</html>

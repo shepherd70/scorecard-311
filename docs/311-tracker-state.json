@@ -1,0 +1,90 @@
+{
+  "1": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "2": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "3": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "4": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "5": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "6": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "7": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "8": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "9": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "10": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "11": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "12": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "13": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "14": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "15": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "16": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "17": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "18": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "19": {
+    "status": "not-started",
+    "notes": ""
+  },
+  "20": {
+    "status": "complete",
+    "notes": "tests/test_metrics.R delivered and passing (R 4.3): km_median == plain median when uncensored; under heavy censoring KM recovered 6.80 vs true 6.93 while naive read 3.46; NA when >50% open; scorecard invariants (error-row drop, pct bounds, backlog_gap >= 0) hold."
+  },
+  "21": {
+    "status": "complete",
+    "notes": "tests/test_db.R delivered and passing (R 4.3): missing-field warning fires, zero-row windows return empty tibble, upsert-on-close updates in place with no duplicates, ingest_log resume skip verified. Run from project root: Rscript tests/test_db.R"
+  },
+  "22": {
+    "status": "not-started",
+    "notes": ""
+  }
+}
