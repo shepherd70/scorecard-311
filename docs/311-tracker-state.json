@@ -32,8 +32,8 @@
     "notes": "Validated KM vs naive on the 3 highest-volume categories (WRS - Cart Management n=92,571; AT - Property Tax Account Inquiry n=50,951; Bylaw - Snow and Ice on Sidewalk n=49,428): all <0.2% open, so KM median == naive median with tight CIs -- confirms KM collapses to the naive median under negligible censoring. Conversely KM correctly exceeds naive in capital-project backlog cells (e.g. Roads - NEW Signal Left Turn, Montgomery: naive 279d vs KM 1043d), demonstrating the censoring-aware metric. distinguishable_from_citywide: 1,767 of 11,547 scored cells TRUE (286 NA where KM median undefined). Capital/admin categories motivate exclusion rules in task 9."
   },
   "9": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Exclusion policy implemented (2026-06-14) in config/service_classes.R: classify_service() applies ordered, documented name-based rules mapping service_name -> {responsiveness, informational, application, feedback, capital, deprecated}. Classification is by request TYPE, never resolution time (avoids circularity). 03_build_metrics.R tags rows, reports the per-class breakdown, writes output/service_classification.csv (+ SQLite service_class table) as an audit record, and filters to responsiveness before scoring. Policy reviewed: added RIM/Property Research + Property Tax doc/bill requests -> informational, and Subsidized/Fair Entry -> application. Impact (2023-> frame): 367,624 of 1,762,392 rows (20.9%) excluded; ~79% responsiveness retained; 469 of 727 categories kept; 0 leakage into scored outputs. tests/test_classify.R passes (incl. over-capture regression guards)."
   },
   "10": {
     "status": "not-started",
