@@ -52,16 +52,16 @@
     "notes": "R/05_equity_analysis.R joins scored cells to community equity and tests km_pctile (within-category rank) vs equity_score. HEADLINE FINDING: no systematic citywide association -- pooled Spearman rho 0.001 (p=0.89), lm slope ~0 (p=0.71); per-category rho split 53% neg / 47% pos around a median of -0.018. Within request type, lower-equity communities are NOT systematically slower. Coverage 8,390 of 9,629 scored cells (182 communities). A few categories show direction-specific signals (e.g. GFL Black Cart rho -0.53; Parks Pest Concerns +0.56) but they do not aggregate; likely noise under 109-category multiple testing. Outputs: equity_association table + output/equity_association_by_category.csv. tests/test_equity.R passes."
   },
   "14": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Module-based Shiny app scaffolded in shiny/ (global.R + ui.R + server.R + modules/), dark bslib theme (bootswatch darkly). global.R connects to yyc311.sqlite, loads scorecard/citywide/equity_index, adds an idempotent (service_name, comm_name) index, and reuses fn_metrics::prep_survival_frame for on-demand KM curves (no duplicated logic). Added shiny/bslib/DT to renv.lock (snapshot clean). Run: shiny::runApp('shiny'). Smoke-tested via shiny::testServer + UI build."
   },
   "15": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "mod_community_detail.R: pick a community -> equity value box (from equity_index, 'No 2021 score' when absent), DT table of every scored category (naive vs KM median, backlog_gap, km_pctile, distinguishable_from_citywide), and an on-demand KM survival curve (base graphics via survival::survfit on cell_survival()) for a chosen category with the citywide median overlaid. Verified: ELBOW PARK -> 47 categories, equity 83.6, curb&gutter curve KM 197d."
   },
   "16": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "mod_citywide_ranking.R: pick a category + min_n slider (>=30) -> communities ranked by KM median, citywide-baseline value boxes, a CI caterpillar plot of the 20 slowest communities vs the citywide median, and a sortable DT table (incl. distinguishable_from_citywide). Verified: Roads-Signs-Missing-Damaged -> 216 communities, citywide 197d, 26 distinguishable."
   },
   "17": {
     "status": "complete",
