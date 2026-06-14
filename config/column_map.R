@@ -18,6 +18,8 @@
 SOCRATA_DOMAIN     <- "data.calgary.ca"
 DATASET_311        <- "iahh-g8bj"   # 311 Service Requests (history predates 2016;
                                     # we ingest 2016-> via INGEST_START_DATE below)
+DATASET_EQUITY     <- "xeek-u7v8"   # Calgary Equity Index Matrix (5-domain index
+                                    # at CSA grain; TOTAL WEIGHTED SCORE per area)
 
 # Field map: internal_name = "socrata_api_field_name" -----------------------
 # VERIFY with 01_discover_schema.R before trusting downstream metrics.

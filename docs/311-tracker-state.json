@@ -44,12 +44,12 @@
     "notes": ""
   },
   "12": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Located + ingested the City's official Calgary Equity Index Matrix (xeek-u7v8): 5-domain weighted score at CSA grain, 113 CSAs. R/04_ingest_equity.R + fn_equity.R::fetch_equity_index/build_community_equity explode the per-CSA communities list to a community->equity_score crosswalk (mean score for the 47 communities spanning >1 CSA), persisted to SQLite equity_index + output/equity_index.csv. 183 communities scored (range 30.6-83.6, lower = more disadvantaged); currency 2021. Coverage caveat: 136 of 319 311-communities lack a score (new-growth + industrial areas built/zoned after 2021)."
   },
   "13": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "R/05_equity_analysis.R joins scored cells to community equity and tests km_pctile (within-category rank) vs equity_score. HEADLINE FINDING: no systematic citywide association -- pooled Spearman rho 0.001 (p=0.89), lm slope ~0 (p=0.71); per-category rho split 53% neg / 47% pos around a median of -0.018. Within request type, lower-equity communities are NOT systematically slower. Coverage 8,390 of 9,629 scored cells (182 communities). A few categories show direction-specific signals (e.g. GFL Black Cart rho -0.53; Parks Pest Concerns +0.56) but they do not aggregate; likely noise under 109-category multiple testing. Outputs: equity_association table + output/equity_association_by_category.csv. tests/test_equity.R passes."
   },
   "14": {
     "status": "not-started",
