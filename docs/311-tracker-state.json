@@ -64,12 +64,12 @@
     "notes": ""
   },
   "17": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Drafted docs/scorecard-311-data-story.md: case-file narrative answering the 3 framing questions, each with an Open/Closed/Inconclusive verdict. Case 1 Sign Backlog (OPEN), Case 2 Censoring Trap (OPEN), Case 3 Equity Question (INCONCLUSIVE, no systemic gap, GFL cart lead), plus a What's-Working sidebar (CLOSED) and a Methods & honest-limits section. All figures traced to output/*.csv. Markdown in docs/ (matches the audit-report precedent; no reporting-stack deps); a figure-rich Quarto render is a future task once gt/ggplot2/knitr are added."
   },
   "18": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Headline findings selected from backlog_gap / distinguishable-from-citywide outliers: (1) Roads - Signs - Missing - Damaged citywide KM 197d on 20,859 reqs (20% open), plus Traffic-sign disparities in growth communities (Skyview Ranch 266d vs 7d citywide, distinguishable); (2) the censoring trap -- Curb & Gutter naive 4d but 25% open (Panorama Hills/Elbow Park ~197d KM), and the single biggest cell, Backlane Maintenance - Greenview, naive 35d vs KM 269d (gap 234d, 264d slower than citywide); (3) equity -- no systematic gap (pooled rho 0.001). Written up in docs/scorecard-311-data-story.md."
   },
   "19": {
     "status": "complete",
