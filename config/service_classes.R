@@ -40,13 +40,14 @@ SERVICE_CLASS_RULES <- list(
        ic = TRUE,
        why = "Compliments, complaints-about-staff, and feedback channels -- not a service request."),
   list(label = "application",
-       pattern = "Application|Booking|Registration\\b|\\bEducation\\b|Program Application",
+       pattern = "Application|Booking|Registration\\b|\\bEducation\\b|Program Application|Subsidized",
        ic = TRUE,
-       why = "Program/event applications, bookings, registrations, education initiatives -- enrolment, not problem response."),
+       why = "Program/event applications, bookings, registrations, education initiatives, subsidy enrolment (Fair Entry) -- enrolment, not problem response."),
   list(label = "informational",
-       pattern = "Inquir|Information|\\bAccount|eBill|TIPP|Billing|Accounts Payable|Census|Code Inquiry",
+       pattern = paste0("Inquir|Information|\\bAccount|eBill|TIPP|Billing|Accounts Payable|Census|Code Inquiry",
+                        "|\\bRIM\\b|Property Research|Property Tax.*(?:Document|Bill|Statement|Charge)"),
        ic = TRUE,
-       why = "Inquiries, information requests, tax/billing account handling -- answering a question, not fixing a problem."),
+       why = "Inquiries, information requests, records research (RIM/property research), tax/billing account & document handling -- answering a question or retrieving a record, not fixing a problem."),
   # capital: deliberately NARROW. NEW is case-sensitive (the City's uppercase
   # convention for new-asset install requests). Fast inspections that merely
   # contain 'New'/'Installation' (e.g. 'New Home' inspections) stay

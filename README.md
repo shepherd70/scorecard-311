@@ -44,7 +44,7 @@ The City's own dashboards report request *volumes*. This project measures
    resolution time, and is deliberately conservative — ambiguous names stay in
    scope. `03_build_metrics.R` writes `output/service_classification.csv` as an
    auditable record of every category → class and whether it was excluded. In
-   the 2023→ frame this keeps ~82% of requests (the responsiveness class).
+   the 2023→ frame this keeps ~79% of requests (the responsiveness class).
 
 ## Setup (one time)
 
