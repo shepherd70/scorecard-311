@@ -9,7 +9,7 @@
 #                $limit; fetch_window() pulls one date window (RSocrata handles
 #                paging internally); both stay dataset-agnostic so they can be
 #                lifted into the future yyc.open package unchanged.
-# DEPENDENCIES : RSocrata, utils (URLencode)
+# DEPENDENCIES : RSocrata, utils (URLencode), lubridate, dplyr
 # NOTE         : Roxygen @export tags are forward-looking for the planned
 #                yyc.open package; these functions are source()d, not
 #                installed, so the tags are currently inert.
@@ -94,5 +94,5 @@ month_windows <- function(from, to = Sys.Date()) {
                 lubridate::floor_date(to,   "month"),
                 by = "month")
   dplyr::tibble(start = starts,
-                end   = starts %m+% months(1))
+                end   = lubridate::`%m+%`(starts, lubridate::months(1)))
 }

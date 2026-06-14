@@ -5,7 +5,9 @@ requests. Answers, with appropriate statistical care: **which communities get
 faster service, for which request types, and is the gap systematic?**
 
 Data: [311 Service Requests](https://data.calgary.ca/Services-and-Amenities/311-Service-Requests/iahh-g8bj)
-(`iahh-g8bj`, ~7.3M rows, 2016–present, refreshed every 2h). Contains
+(`iahh-g8bj`, ~7.1M rows as of the 2026-06-12 metadata snapshot — the itemized
+status counts in `config/column_map.R` sum to 7,139,611; the live total grows
+with each 2h refresh). Contains
 information licensed under the Open Government Licence – City of Calgary.
 
 ## Why this isn't just another 311 dashboard

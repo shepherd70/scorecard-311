@@ -4,7 +4,8 @@
 # AUTHOR       : Travis Shepherd
 # DATE         : 2026-06-12
 # DESCRIPTION  : Incremental windowed ingest of the full 311 dataset
-#                (iahh-g8bj, ~7.3M rows, 2016 -> present) into SQLite.
+#                (iahh-g8bj, ~7.1M rows at 2026-06-12 snapshot; see
+#                config/column_map.R status counts) into SQLite.
 #                Safe to interrupt and re-run: completed months are skipped
 #                via ingest_log, and rows upsert on request_id.
 # LOGIC        : 1. Generate monthly windows from INGEST_START_DATE
