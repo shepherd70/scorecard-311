@@ -11,7 +11,7 @@
 #                months. Upsert = INSERT OR REPLACE on request_id, making the
 #                whole pipeline safely re-runnable (open requests get updated
 #                closed_date/status on later passes).
-# DEPENDENCIES : DBI, RSQLite, dplyr
+# DEPENDENCIES : DBI, RSQLite, dplyr, purrr, lubridate
 # NOTE         : Roxygen @export tags are forward-looking for the planned
 #                yyc.open package; these functions are source()d, not
 #                installed, so the tags are currently inert.
@@ -80,6 +80,20 @@ map_columns <- function(df) {
     dplyr::as_tibble()
 
   date_cols <- c("requested_date", "updated_date", "closed_date")
+  # Count non-blank timestamps that fail to parse -- these become NA below.
+  # Open requests legitimately have a blank closed_date/updated_date, so only
+  # values that were present but unparseable are flagged (same loud-degrade
+  # contract as the missing-column warning above and the metric-layer drops).
+  parse_fail <- vapply(date_cols, function(col) {
+    raw <- as.character(out[[col]])
+    sum(!is.na(raw) & nzchar(trimws(raw)) & is.na(lubridate::as_datetime(raw)))
+  }, integer(1))
+  if (sum(parse_fail) > 0L) {
+    warning("Unparseable timestamps coerced to NA (count by column): ",
+            paste(sprintf("%s=%d", names(parse_fail), parse_fail),
+                  collapse = ", "), call. = FALSE)
+  }
+
   out |>
     dplyr::mutate(
       dplyr::across(dplyr::all_of(date_cols),
