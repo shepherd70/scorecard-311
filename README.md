@@ -45,6 +45,18 @@ The City's own dashboards report request *volumes*. This project measures
    scope. `03_build_metrics.R` writes `output/service_classification.csv` as an
    auditable record of every category → class and whether it was excluded. In
    the 2023→ frame this keeps ~79% of requests (the responsiveness class).
+6. **Equity overlay, tested not asserted.** The headline question — *is the gap
+   systematic?* — is answered against the City's official Calgary Equity Index
+   (`xeek-u7v8`, 5-domain weighted score), joined to communities and correlated
+   with each cell's within-category percentile rank. The test reports a pooled
+   association plus the distribution of per-category correlations, with explicit
+   coverage (equity currency 2021; new-growth/industrial communities without a
+   score drop out). **Current read (2023→ frame): no systematic citywide
+   association** — pooled Spearman ρ ≈ 0 (p ≈ 0.9), per-category ρ split ~53/47
+   around zero — i.e. within request type, lower-equity communities are *not*
+   systematically slower. A handful of categories show signals in either
+   direction (see `output/equity_association_by_category.csv`), but they do not
+   aggregate to a structural gap.
 
 ## Setup (one time)
 
@@ -73,17 +85,21 @@ via PR (see PLAN.md working agreements).
 | 1 | `R/01_discover_schema.R` | Pulls 25 live rows, diffs against `config/column_map.R`, snapshots schema to `docs/`. **Fix the column map if any row reports FALSE.** | seconds |
 | 2 | `R/02_ingest_requests.R` | Full windowed ingest → `data/processed/yyc311.sqlite`. Resumable; re-runs only touch the trailing 6-month refresh band. | hours (first run) |
 | 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), then builds `scorecard`, `citywide`, and `service_class` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`). | minutes |
+| 4 | `R/04_ingest_equity.R` | Pulls the Calgary Equity Index, builds a community → equity-score crosswalk (`equity_index` table) → SQLite + `output/equity_index.csv`. | seconds |
+| 5 | `R/05_equity_analysis.R` | Tests whether within-category responsiveness is systematically associated with community equity → `equity_association` table + `output/equity_association_by_category.csv`. | seconds |
 
 ## Project layout
 
 ```
 config/column_map.R      single source of truth for Socrata field names
+config/service_classes.R request-type classifier + exclusion policy
 R/00_setup.R             packages, token, paths — sourced by every script
-R/01..03_*.R             pipeline steps, in run order
+R/01..05_*.R             pipeline steps, in run order
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
 R/fn/fn_db.R             SQLite schema, upserts, ingest log (Roxygen2)
 R/fn/fn_metrics.R        survival frame, KM median, scorecard (Roxygen2)
-tests/                   metric- and DB-layer tests (Rscript tests/test_*.R)
+R/fn/fn_equity.R         equity fetch, community crosswalk, association (Roxygen2)
+tests/                   metric/DB/classify/equity tests (Rscript tests/test_*.R)
 data/processed/          yyc311.sqlite (gitignored)
 docs/                    tracker HTML + state JSON, schema snapshot
 output/                  scorecard CSVs (gitignored)
