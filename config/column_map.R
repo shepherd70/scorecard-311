@@ -16,7 +16,8 @@
 
 # Socrata dataset identifiers ------------------------------------------------
 SOCRATA_DOMAIN     <- "data.calgary.ca"
-DATASET_311        <- "iahh-g8bj"   # 311 Service Requests, 2016 -> present
+DATASET_311        <- "iahh-g8bj"   # 311 Service Requests (history predates 2016;
+                                    # we ingest 2016-> via INGEST_START_DATE below)
 
 # Field map: internal_name = "socrata_api_field_name" -----------------------
 # VERIFY with 01_discover_schema.R before trusting downstream metrics.
@@ -36,9 +37,11 @@ COLUMN_MAP <- c(
 )
 
 # Status values treated as terminal (resolution complete) --------------------
-# Authoritative vocabulary from dataset metadata (2026-06-12), full-table counts:
+# Authoritative vocabulary from dataset metadata (2026-06-12), full-table counts
+# (all years, ~7.14M then; live full table is ~7.33M as of 2026-06-14 and grows):
 #   Closed 6,958,249 | Duplicate (Closed) 110,737 | Open 68,580 |
 #   Duplicate (Open) 1,942 | TO BE DELETED 103
+# NB: these are full-table counts; the ingested store covers 2016-> only (~5.31M).
 # Duplicate (Closed) is terminal. Whether duplicates belong in resolution-time
 # metrics at all is an analytic decision (tracker task 9); TO BE DELETED rows
 # should be excluded outright.
