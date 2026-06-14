@@ -36,6 +36,38 @@ message(sprintf("Analysis frame: %s requests since %s",
 
 surv_df <- prep_survival_frame(requests)
 
+# Request-type classification & exclusion (tracker task 9) --------------------
+# Tag each row's service_name with a request class and drop non-responsiveness
+# types (inquiries, feedback, applications, capital works, dead stubs) before
+# scoring. The scorecard measures how fast the City fixes a reported problem;
+# the excluded classes answer a different question and would distort
+# within-category comparisons and the citywide baseline. Policy + rationale
+# live in config/service_classes.R; the full mapping is written out for audit.
+surv_df <- surv_df |>
+  dplyr::mutate(service_class = classify_service(service_name))
+
+class_summary <- surv_df |>
+  dplyr::count(service_class, name = "rows") |>
+  dplyr::arrange(dplyr::desc(rows))
+message("Request-class breakdown (rows in analysis frame):")
+print(as.data.frame(class_summary), row.names = FALSE)
+
+# Auditable service_name -> class record (one row per distinct category).
+service_classification <- surv_df |>
+  dplyr::filter(!is.na(service_name)) |>
+  dplyr::count(service_name, service_class, name = "n") |>
+  dplyr::mutate(excluded = service_class %in% RESPONSIVENESS_EXCLUDED_CLASSES) |>
+  dplyr::arrange(dplyr::desc(n))
+
+excluded_n <- sum(surv_df$service_class %in% RESPONSIVENESS_EXCLUDED_CLASSES)
+surv_df <- surv_df |>
+  dplyr::filter(!service_class %in% RESPONSIVENESS_EXCLUDED_CLASSES)
+message(sprintf(
+  "Excluded %s non-responsiveness rows (%.1f%%); %s responsiveness rows retained.",
+  format(excluded_n, big.mark = ","),
+  100 * excluded_n / (excluded_n + nrow(surv_df)),
+  format(nrow(surv_df), big.mark = ",")))
+
 # Citywide per-category baseline ----------------------------------------------
 # Built first so it can serve as the reference for the scorecard's
 # distinguishable-from-citywide flag.
@@ -61,14 +93,20 @@ scorecard <- build_scorecard(surv_df, min_n = 30L) |>
 # Persist -----------------------------------------------------------------------
 DBI::dbWriteTable(con, "scorecard", scorecard, overwrite = TRUE)
 DBI::dbWriteTable(con, "citywide",  citywide,  overwrite = TRUE)
+DBI::dbWriteTable(con, "service_class", service_classification, overwrite = TRUE)
 readr_ok <- requireNamespace("readr", quietly = TRUE)
 if (readr_ok) {
   readr::write_csv(scorecard, here::here("output", "scorecard_comm_x_category.csv"))
   readr::write_csv(citywide,  here::here("output", "citywide_by_category.csv"))
+  readr::write_csv(service_classification,
+                   here::here("output", "service_classification.csv"))
 } else {
   utils::write.csv(scorecard, here::here("output", "scorecard_comm_x_category.csv"),
                    row.names = FALSE)
   utils::write.csv(citywide,  here::here("output", "citywide_by_category.csv"),
+                   row.names = FALSE)
+  utils::write.csv(service_classification,
+                   here::here("output", "service_classification.csv"),
                    row.names = FALSE)
 }
 

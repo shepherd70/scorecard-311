@@ -35,6 +35,16 @@ The City's own dashboards report request *volumes*. This project measures
    excludes the citywide-category median. The percentile rank stays on the
    point estimate; the flag tells a reader which ranks are real versus noise
    at small cell sizes.
+5. **Responsiveness-only scope.** Not every `service_name` is a field-service
+   response. Account/tax *inquiries*, *feedback*/compliments, program
+   *applications*, multi-year *capital* works (e.g. new traffic signals), and
+   dead/renamed stubs measure something other than "how fast a reported problem
+   gets fixed," so they are excluded from scoring. The classification is by
+   request *type* (name-based, in `config/service_classes.R`), never by
+   resolution time, and is deliberately conservative — ambiguous names stay in
+   scope. `03_build_metrics.R` writes `output/service_classification.csv` as an
+   auditable record of every category → class and whether it was excluded. In
+   the 2023→ frame this keeps ~79% of requests (the responsiveness class).
 
 ## Setup (one time)
 
@@ -62,7 +72,7 @@ via PR (see PLAN.md working agreements).
 |------|--------|--------------|---------|
 | 1 | `R/01_discover_schema.R` | Pulls 25 live rows, diffs against `config/column_map.R`, snapshots schema to `docs/`. **Fix the column map if any row reports FALSE.** | seconds |
 | 2 | `R/02_ingest_requests.R` | Full windowed ingest → `data/processed/yyc311.sqlite`. Resumable; re-runs only touch the trailing 6-month refresh band. | hours (first run) |
-| 3 | `R/03_build_metrics.R` | Builds `scorecard` and `citywide` tables → SQLite + `output/*.csv`. | minutes |
+| 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), then builds `scorecard`, `citywide`, and `service_class` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`). | minutes |
 
 ## Project layout
 
