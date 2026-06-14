@@ -12,8 +12,8 @@
     "notes": "Terminal status vocabulary confirmed against full-table status counts (dataset metadata 2026-06-12) and recorded in config/column_map.R: CLOSED_STATUSES = Closed + Duplicate (Closed); EXCLUDE_STATUSES = TO BE DELETED. Duplicate-handling left as an analytic decision (task 9)."
   },
   "4": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Full ingest complete (2026-06-14): 5,311,348 rows in SQLite, requested_date 2016-01-01 -> 2026-06-11. Ties out EXACTLY to the live portal count for requested_date >= 2016-01-01. Live verification 2026-06-14: full table 7,331,358; pre-2016 remainder 2,020,010 intentionally excluded via INGEST_START_DATE; 0 null requested_date. Zero silent drops; resolves the prior audit's open row-count question. (Required fixing a regression where lubridate::months was used qualified but is not exported -- see fn_socrata.R.)"
   },
   "5": {
     "status": "not-started",
@@ -24,12 +24,12 @@
     "notes": ""
   },
   "7": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Ran 03_build_metrics.R (2026-06-14): analysis frame 1,762,392 requests since 2023-01-01 (last 3 full calendar years); 727 citywide categories; 70,530 category x community cells, 11,547 scored at n >= 30. Outputs written to output/citywide_by_category.csv, output/scorecard_comm_x_category.csv, and SQLite scorecard/citywide tables. Reviewed: distributions sensible."
   },
   "8": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Validated KM vs naive on the 3 highest-volume categories (WRS - Cart Management n=92,571; AT - Property Tax Account Inquiry n=50,951; Bylaw - Snow and Ice on Sidewalk n=49,428): all <0.2% open, so KM median == naive median with tight CIs -- confirms KM collapses to the naive median under negligible censoring. Conversely KM correctly exceeds naive in capital-project backlog cells (e.g. Roads - NEW Signal Left Turn, Montgomery: naive 279d vs KM 1043d), demonstrating the censoring-aware metric. distinguishable_from_citywide: 1,767 of 11,547 scored cells TRUE (286 NA where KM median undefined). Capital/admin categories motivate exclusion rules in task 9."
   },
   "9": {
     "status": "not-started",
