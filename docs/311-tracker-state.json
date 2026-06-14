@@ -1,15 +1,15 @@
 {
   "1": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "YYC_APP_TOKEN registered and set in ~/.Renviron (25 chars); confirmed R-readable via Sys.getenv() and picked up by R/00_setup.R. Live portal validation was inconclusive from one environment (data.calgary.ca returned HTTP 503 with and without the token — a portal/egress issue, not auth); validity will confirm on the first real pull (task 4)."
   },
   "2": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "01_discover_schema.R run against the live dataset; output captured in docs/schema_snapshot.txt (2026-06-12, 25 obs x 15 vars). config/column_map.R reconciled to the live Socrata field names."
   },
   "3": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Terminal status vocabulary confirmed against full-table status counts (dataset metadata 2026-06-12) and recorded in config/column_map.R: CLOSED_STATUSES = Closed + Duplicate (Closed); EXCLUDE_STATUSES = TO BE DELETED. Duplicate-handling left as an analytic decision (task 9)."
   },
   "4": {
     "status": "not-started",
@@ -72,8 +72,8 @@
     "notes": ""
   },
   "19": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "README data dictionary delivered (## Data dictionary (internal names)), documenting the internal column schema after schema confirmation (task 2)."
   },
   "20": {
     "status": "complete",
