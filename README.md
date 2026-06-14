@@ -5,10 +5,13 @@ requests. Answers, with appropriate statistical care: **which communities get
 faster service, for which request types, and is the gap systematic?**
 
 Data: [311 Service Requests](https://data.calgary.ca/Services-and-Amenities/311-Service-Requests/iahh-g8bj)
-(`iahh-g8bj`, ~7.1M rows as of the 2026-06-12 metadata snapshot — the itemized
-status counts in `config/column_map.R` sum to 7,139,611; the live total grows
-with each 2h refresh). Contains
-information licensed under the Open Government Licence – City of Calgary.
+(`iahh-g8bj`). The full portal table holds **~7.33M rows** (7,331,358 verified
+live 2026-06-14), but this project ingests only requests from **2016-01-01
+onward** (`INGEST_START_DATE`), which is **~5.31M rows** (5,311,348; the
+remaining ~2.02M are pre-2016 and intentionally excluded). The ingested total
+ties out exactly to the portal's `requested_date >= 2016-01-01` count and grows
+with each 2h refresh. Contains information licensed under the Open Government
+Licence – City of Calgary.
 
 ## Why this isn't just another 311 dashboard
 
