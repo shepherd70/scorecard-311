@@ -94,5 +94,5 @@ month_windows <- function(from, to = Sys.Date()) {
                 lubridate::floor_date(to,   "month"),
                 by = "month")
   dplyr::tibble(start = starts,
-                end   = lubridate::`%m+%`(starts, lubridate::months(1)))
+                end   = lubridate::`%m+%`(starts, lubridate::period(months = 1)))
 }
