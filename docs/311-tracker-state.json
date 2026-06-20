@@ -84,7 +84,7 @@
     "notes": "tests/test_db.R delivered and passing (R 4.3): missing-field warning fires, zero-row windows return empty tibble, upsert-on-close updates in place with no duplicates, ingest_log resume skip verified. Run from project root: Rscript tests/test_db.R"
   },
   "22": {
-    "status": "not-started",
-    "notes": ""
+    "status": "in-progress",
+    "notes": "Deploy-ready for shinyapps.io (2026-06-20); only the authenticated push remains (needs the owner's shinyapps.io token, which the agent does not have). Built: (1) deploy/build_deploy_db.R -> slim yyc311_deploy.sqlite (precomputed tables + scored-cell request rows only -- the full ~1.9GB store can't be bundled; 1.06M rows / 9,645 cells / 187.7 MB, with a meta table carrying the build snapshot so deployed curves censor identically); (2) root app.R entrypoint that passes the bundle root to global.R via options(scorecard311.root=) so shared config/ + R/fn/ resolve without here::here() on the server; global.R now prefers the deploy DB, reads snapshot from meta, and tolerates a read-only bundle FS; (3) deploy/deploy.R with an explicit allow-list (never bundles the full store/renv/docs/tests) + deploy/DEPLOY.md runbook; (4) Open Government Licence - City of Calgary attribution in the app footer (ui.R). rsconnect added to renv.lock (renv status clean). Local smoke test against the slim DB passes: app builds, snapshot 2026-06-11, all tables load, seasonal cell curve winter-only, ordinary cell full-year. TO FINISH: rsconnect::setAccountInfo(token, secret) then Rscript deploy/build_deploy_db.R && Rscript deploy/deploy.R -> publishes to https://<account>.shinyapps.io/calgary-311-scorecard/."
   }
 }

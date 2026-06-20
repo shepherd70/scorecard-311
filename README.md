@@ -117,6 +117,8 @@ via PR (see PLAN.md working agreements).
 config/column_map.R      single source of truth for Socrata field names
 config/service_classes.R request-type classifier + exclusion policy
 config/seasonal.R        winter-only seasonal detection + active-season restriction
+app.R                    shinyapps.io entrypoint (bundles shiny/ + shared code)
+deploy/                  build_deploy_db.R, deploy.R, DEPLOY.md (publish runbook)
 R/00_setup.R             packages, token, paths — sourced by every script
 R/01..06_*.R             pipeline steps, in run order
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
@@ -155,6 +157,28 @@ The per-household demand layer lives in its own `community_households` table
 `req_per_1k_hh_yr`, `reliable_base`): `req_per_1k_hh_yr` is annualized
 responsiveness requests per 1,000 households, and `reliable_base = FALSE` flags
 communities whose 2021 household base is too small/stale to trust.
+
+## Publishing the dashboard
+
+The Shiny dashboard deploys to [shinyapps.io](https://www.shinyapps.io). The full
+store is too large to bundle, so `deploy/build_deploy_db.R` writes a slim
+`yyc311_deploy.sqlite` (the precomputed tables plus only the scored-cell request
+rows the on-demand KM curves need, ~188 MB); `global.R` prefers it when present
+and reads the censoring snapshot from its `meta` table. `deploy/deploy.R` bundles
+an explicit allow-list (`app.R`, the `config/` + `R/fn/fn_metrics.R` it sources,
+`shiny/`, and the slim DB) — never the full store — and pushes via `rsconnect`.
+
+One-time: create a shinyapps.io account and run `rsconnect::setAccountInfo()` with
+your token. Then, from the project root:
+
+```sh
+Rscript deploy/build_deploy_db.R   # rebuild the slim DB
+Rscript deploy/deploy.R            # bundle + push
+```
+
+Full steps and limits in `deploy/DEPLOY.md`. The **Open Government Licence – City
+of Calgary** attribution is shown in the app footer (required on anything
+published).
 
 ## Known caveats to carry into any write-up
 

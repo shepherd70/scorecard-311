@@ -20,24 +20,34 @@ library(dplyr)
 library(survival)
 
 # Project root + shared pipeline logic (config vocab, metric functions) --------
-root <- here::here()
+# On shinyapps.io the bundle root is passed by app.R (scorecard311.root);
+# locally we fall back to here::here(), so runApp("shiny") still works.
+root <- getOption("scorecard311.root", default = NULL)
+if (is.null(root)) root <- here::here()
 source(file.path(root, "config", "column_map.R"))
 source(file.path(root, "config", "service_classes.R"))
 source(file.path(root, "config", "seasonal.R"))
 source(file.path(root, "R", "fn", "fn_metrics.R"))
 
-DB_PATH <- file.path(root, "data", "processed", "yyc311.sqlite")
+# Prefer the slim deploy DB (deploy/build_deploy_db.R) when it is present -- it
+# carries the same tables plus scored-cell request rows, and is what ships to
+# shinyapps.io. Fall back to the full local store otherwise.
+DEPLOY_DB <- file.path(root, "data", "processed", "yyc311_deploy.sqlite")
+FULL_DB   <- file.path(root, "data", "processed", "yyc311.sqlite")
+DB_PATH   <- if (file.exists(DEPLOY_DB)) DEPLOY_DB else FULL_DB
 if (!file.exists(DB_PATH)) {
   stop("Database not found at ", DB_PATH,
-       " -- run R/02_ingest_requests.R and R/03..05 first.")
+       " -- run R/02_ingest_requests.R and R/03..06, or deploy/build_deploy_db.R.")
 }
 
 con <- DBI::dbConnect(RSQLite::SQLite(), DB_PATH)
 shiny::onStop(function() DBI::dbDisconnect(con))
 
-# Composite index so per-cell KM-curve queries stay snappy (idempotent).
-DBI::dbExecute(con,
-  "CREATE INDEX IF NOT EXISTS idx_requests_svc_comm ON requests(service_name, comm_name)")
+# Composite index so per-cell KM-curve queries stay snappy (idempotent). The
+# deploy DB already ships it; tolerate a read-only bundle filesystem.
+try(DBI::dbExecute(con,
+  "CREATE INDEX IF NOT EXISTS idx_requests_svc_comm ON requests(service_name, comm_name)"),
+  silent = TRUE)
 
 # Precomputed tables (small -- load into memory once) --------------------------
 .tbl <- function(name) DBI::dbGetQuery(con, sprintf("SELECT * FROM %s", name)) |>
@@ -62,10 +72,17 @@ ANALYSIS_FROM <- format(
   "%Y-%m-%dT00:00:00")
 
 # Global censoring snapshot (matches the build: latest activity in the frame).
-.snap <- DBI::dbGetQuery(con,
-  "SELECT MAX(updated_date) a, MAX(closed_date) b FROM requests WHERE requested_date >= ?",
-  params = list(ANALYSIS_FROM))
-SNAPSHOT <- lubridate::as_datetime(max(c(.snap$a, .snap$b), na.rm = TRUE))
+# The deploy DB stores it in meta so the slim request table -- which omits the
+# most-recently-updated non-scored rows -- still censors at the same instant.
+SNAPSHOT <- tryCatch({
+  m <- DBI::dbGetQuery(con, "SELECT value FROM meta WHERE key = 'snapshot'")
+  if (nrow(m) == 1L) lubridate::as_datetime(m$value[[1]]) else stop("no meta")
+}, error = function(e) {
+  s <- DBI::dbGetQuery(con,
+    "SELECT MAX(updated_date) a, MAX(closed_date) b FROM requests WHERE requested_date >= ?",
+    params = list(ANALYSIS_FROM))
+  lubridate::as_datetime(max(c(s$a, s$b), na.rm = TRUE))
+})
 
 # Choice vocabularies (scored cells only) --------------------------------------
 SCORED        <- dplyr::filter(scorecard, !is.na(km_median_days))
