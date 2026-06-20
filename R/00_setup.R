@@ -35,6 +35,7 @@ suppressPackageStartupMessages({
 
 source(here::here("config", "column_map.R"))
 source(here::here("config", "service_classes.R"))
+source(here::here("config", "seasonal.R"))
 source(here::here("R", "fn", "fn_socrata.R"))
 source(here::here("R", "fn", "fn_db.R"))
 source(here::here("R", "fn", "fn_metrics.R"))

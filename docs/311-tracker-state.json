@@ -40,8 +40,8 @@
     "notes": ""
   },
   "11": {
-    "status": "not-started",
-    "notes": ""
+    "status": "complete",
+    "notes": "Seasonal handling implemented (2026-06-20) in config/seasonal.R: detect_winter_seasonal() measures each category's winter (Nov-Mar) request share and flags winter-concentrated ones; restrict_to_winter() scores them on their active season only. Detection is by request TIMING, never resolution time (non-circular). Threshold winter_share >= 0.85 with n >= 500 isolates EXACTLY the six Calgary snow/ice field services (winter_share 0.94-0.98), with a clean gap to the next category (a tax inquiry at 0.79). 03_build_metrics.R restricts these to winter (dropped 3,345 unrepresentative off-season rows -- they close 2-4x faster and biased the in-season median optimistic), tags every scorecard/citywide row with season_scope, and writes output/seasonality.csv + SQLite seasonality table as an audit record. Shiny on-demand KM curves apply the same restriction (global.R SEASONAL_NAMES). Citywide KM medians barely move at day-resolution (these services resolve in 1-5d and are >=94% winter already; CT - Snow and Ice Control shifted 4->3d); the gain is like-for-like community cells. Re-ran 05: equity headline unchanged (pooled rho 0.001->0.003, still p~0.8). tests/test_seasonal.R passes (detection, min_n guard, restriction, season_scope tagging, POSIXct input path); test_metrics/classify still pass. README + data story updated."
   },
   "12": {
     "status": "complete",

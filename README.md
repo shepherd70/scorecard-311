@@ -45,7 +45,19 @@ The City's own dashboards report request *volumes*. This project measures
    scope. `03_build_metrics.R` writes `output/service_classification.csv` as an
    auditable record of every category → class and whether it was excluded. In
    the 2023→ frame this keeps ~79% of requests (the responsiveness class).
-6. **Equity overlay, tested not asserted.** The headline question — *is the gap
+6. **Seasonal services measured in-season.** Snow/ice field services receive
+   ~zero requests outside winter; the rare off-season ones are operationally
+   unrepresentative and close 2–4× faster, biasing the in-season number
+   optimistic and making community comparisons unlike-for-unlike (a community
+   whose few requests happened to land off-season looks artificially fast).
+   Categories whose requests are ≥85% winter (Nov–Mar) — exactly the six Calgary
+   snow/ice categories, detected data-drivenly with a clean gap to the next
+   category at 0.79 — are scored on their **active season only**. The flag is by
+   request *timing*, never resolution time (so it cannot be circular with the
+   metric it feeds), and `03_build_metrics.R` writes `output/seasonality.csv` as
+   an auditable record. Every scorecard/citywide row carries a `season_scope` of
+   `winter-only` or `all-year`. Policy in `config/seasonal.R`.
+7. **Equity overlay, tested not asserted.** The headline question — *is the gap
    systematic?* — is answered against the City's official Calgary Equity Index
    (`xeek-u7v8`, 5-domain weighted score), joined to communities and correlated
    with each cell's within-category percentile rank. The test reports a pooled
@@ -84,7 +96,7 @@ via PR (see PLAN.md working agreements).
 |------|--------|--------------|---------|
 | 1 | `R/01_discover_schema.R` | Pulls 25 live rows, diffs against `config/column_map.R`, snapshots schema to `docs/`. **Fix the column map if any row reports FALSE.** | seconds |
 | 2 | `R/02_ingest_requests.R` | Full windowed ingest → `data/processed/yyc311.sqlite`. Resumable; re-runs only touch the trailing 6-month refresh band. | hours (first run) |
-| 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), then builds `scorecard`, `citywide`, and `service_class` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`). | minutes |
+| 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), restricts winter-only services (snow/ice) to their active season (`config/seasonal.R`), then builds `scorecard`, `citywide`, `service_class`, and `seasonality` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`, `seasonality.csv`). | minutes |
 | 4 | `R/04_ingest_equity.R` | Pulls the Calgary Equity Index, builds a community → equity-score crosswalk (`equity_index` table) → SQLite + `output/equity_index.csv`. | seconds |
 | 5 | `R/05_equity_analysis.R` | Tests whether within-category responsiveness is systematically associated with community equity → `equity_association` table + `output/equity_association_by_category.csv`. | seconds |
 
@@ -93,13 +105,14 @@ via PR (see PLAN.md working agreements).
 ```
 config/column_map.R      single source of truth for Socrata field names
 config/service_classes.R request-type classifier + exclusion policy
+config/seasonal.R        winter-only seasonal detection + active-season restriction
 R/00_setup.R             packages, token, paths — sourced by every script
 R/01..05_*.R             pipeline steps, in run order
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
 R/fn/fn_db.R             SQLite schema, upserts, ingest log (Roxygen2)
 R/fn/fn_metrics.R        survival frame, KM median, scorecard (Roxygen2)
 R/fn/fn_equity.R         equity fetch, community crosswalk, association (Roxygen2)
-tests/                   metric/DB/classify/equity tests (Rscript tests/test_*.R)
+tests/                   metric/DB/classify/seasonal/equity tests (Rscript tests/test_*.R)
 data/processed/          yyc311.sqlite (gitignored)
 docs/                    tracker HTML + state JSON, schema snapshot
 output/                  scorecard CSVs (gitignored)
@@ -123,6 +136,7 @@ Verify against `docs/schema_snapshot.txt` after running step 1.
 | `km_lcl` / `km_ucl` (derived) | 95% confidence bounds on the KM median; NA when a bound is unreached |
 | `backlog_gap` (derived) | KM median − naive median; large ⇒ chronic backlog |
 | `distinguishable_from_citywide` (derived) | TRUE when a cell's KM-median CI excludes the citywide-category median |
+| `season_scope` (derived) | `winter-only` for in-season snow/ice categories (scored Nov–Mar), `all-year` otherwise |
 
 ## Known caveats to carry into any write-up
 

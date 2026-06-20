@@ -68,6 +68,36 @@ message(sprintf(
   100 * excluded_n / (excluded_n + nrow(surv_df)),
   format(nrow(surv_df), big.mark = ",")))
 
+# Seasonal handling (tracker task 11) -----------------------------------------
+# Winter-only field services (snow/ice) receive ~zero off-season requests; the
+# few that arrive are unrepresentative and close far faster, biasing the
+# in-season estimate optimistic. Detect winter-concentrated categories
+# data-drivenly (config/seasonal.R) and score them on their active season only,
+# so resolution times and community comparisons are like-for-like. Detection is
+# by request TIMING, never resolution time -- it cannot be circular.
+seasonality <- detect_winter_seasonal(surv_df)
+seasonal_names <- seasonality$service_name[seasonality$is_winter_seasonal]
+message(sprintf(
+  "Winter-seasonal categories (winter_share >= %.2f, n >= %s): %d",
+  WINTER_SHARE_THRESHOLD, format(SEASONAL_MIN_N, big.mark = ","),
+  length(seasonal_names)))
+if (length(seasonal_names)) {
+  print(as.data.frame(
+    seasonality[seasonality$is_winter_seasonal,
+                c("service_name", "n", "winter_share")]),
+    row.names = FALSE)
+}
+before_n <- nrow(surv_df)
+surv_df  <- restrict_to_winter(surv_df, seasonal_names)
+message(sprintf(
+  "Restricted seasonal categories to winter (%s); dropped %s off-season rows.",
+  paste(month.abb[sort(WINTER_MONTHS)], collapse = "/"),
+  format(before_n - nrow(surv_df), big.mark = ",")))
+
+# season_scope is constant within a service_name -- carry it onto the output
+# tables so a reader can see which cells were scored in-season.
+season_lookup <- surv_df |> dplyr::distinct(service_name, season_scope)
+
 # Citywide per-category baseline ----------------------------------------------
 # Built first so it can serve as the reference for the scorecard's
 # distinguishable-from-citywide flag.
@@ -84,22 +114,26 @@ citywide <- surv_df |>
     km_ucl         = purrr::map_dbl(km, "ucl")
   ) |>
   dplyr::select(-data, -km) |>
+  dplyr::left_join(season_lookup, by = "service_name") |>
   dplyr::arrange(dplyr::desc(n))
 
 # Community x category scorecard ----------------------------------------------
 scorecard <- build_scorecard(surv_df, min_n = 30L) |>
-  rank_within_service(citywide)
+  rank_within_service(citywide) |>
+  dplyr::left_join(season_lookup, by = "service_name")
 
 # Persist -----------------------------------------------------------------------
 DBI::dbWriteTable(con, "scorecard", scorecard, overwrite = TRUE)
 DBI::dbWriteTable(con, "citywide",  citywide,  overwrite = TRUE)
 DBI::dbWriteTable(con, "service_class", service_classification, overwrite = TRUE)
+DBI::dbWriteTable(con, "seasonality", seasonality, overwrite = TRUE)
 readr_ok <- requireNamespace("readr", quietly = TRUE)
 if (readr_ok) {
   readr::write_csv(scorecard, here::here("output", "scorecard_comm_x_category.csv"))
   readr::write_csv(citywide,  here::here("output", "citywide_by_category.csv"))
   readr::write_csv(service_classification,
                    here::here("output", "service_classification.csv"))
+  readr::write_csv(seasonality, here::here("output", "seasonality.csv"))
 } else {
   utils::write.csv(scorecard, here::here("output", "scorecard_comm_x_category.csv"),
                    row.names = FALSE)
@@ -107,6 +141,8 @@ if (readr_ok) {
                    row.names = FALSE)
   utils::write.csv(service_classification,
                    here::here("output", "service_classification.csv"),
+                   row.names = FALSE)
+  utils::write.csv(seasonality, here::here("output", "seasonality.csv"),
                    row.names = FALSE)
 }
 

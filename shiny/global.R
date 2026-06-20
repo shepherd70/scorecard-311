@@ -23,6 +23,7 @@ library(survival)
 root <- here::here()
 source(file.path(root, "config", "column_map.R"))
 source(file.path(root, "config", "service_classes.R"))
+source(file.path(root, "config", "seasonal.R"))
 source(file.path(root, "R", "fn", "fn_metrics.R"))
 
 DB_PATH <- file.path(root, "data", "processed", "yyc311.sqlite")
@@ -44,6 +45,14 @@ DBI::dbExecute(con,
 scorecard <- .tbl("scorecard")
 citywide  <- .tbl("citywide")
 equity    <- tryCatch(.tbl("equity_index"), error = function(e) NULL)
+
+# Winter-seasonal categories are scored on their active season only (task 11);
+# carry the same restriction into the on-demand KM curves so they match the
+# scorecard table. Empty/absent table => no restriction (back-compatible).
+SEASONAL_NAMES <- tryCatch({
+  s <- .tbl("seasonality")
+  s$service_name[as.logical(s$is_winter_seasonal)]
+}, error = function(e) character(0))
 
 # Analysis window must match 03_build_metrics.R (last 3 full calendar years).
 ANALYSIS_FROM <- format(
@@ -72,7 +81,9 @@ cell_survival <- function(comm, svc) {
     params = list(comm, svc, ANALYSIS_FROM)) |>
     dplyr::as_tibble()
   if (nrow(raw) == 0L) return(NULL)
-  prep_survival_frame(raw, snapshot = SNAPSHOT)
+  frame <- prep_survival_frame(raw, snapshot = SNAPSHOT)
+  if (svc %in% SEASONAL_NAMES) frame <- restrict_to_winter(frame, SEASONAL_NAMES)
+  frame
 }
 
 # Modules ----------------------------------------------------------------------
