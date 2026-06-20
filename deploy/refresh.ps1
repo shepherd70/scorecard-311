@@ -2,8 +2,9 @@
 # PROJECT : scorecard-311  |  deploy/refresh.ps1  (tracker task 6)
 # Scheduled pipeline refresh. The ingest is resumable and only re-pulls the
 # trailing 6-month band, so this re-ingests recent requests and rebuilds the
-# downstream layers (metrics -> equity test -> household demand -> slim deploy
-# DB), logging everything to logs/refresh-<timestamp>.log.
+# downstream layers (metrics -> equity test -> household demand -> trends ->
+# demand coupling -> backlog aging -> spatial -> slim deploy DB), logging
+# everything to logs/refresh-<timestamp>.log.
 #
 # Run by Windows Task Scheduler (see register_refresh_task.ps1), or manually:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File deploy/refresh.ps1
@@ -38,6 +39,10 @@ $steps = @(
   "R/03_build_metrics.R",     # rebuild scorecard / citywide / seasonality
   "R/05_equity_analysis.R",   # re-test equity on the updated scorecard
   "R/06_ingest_households.R", # recompute per-household demand on the new frame
+  "R/07_trends.R",            # responsiveness-over-time cohort trends (task 23)
+  "R/08_demand_coupling.R",   # demand-responsiveness coupling (task 24)
+  "R/09_backlog_aging.R",     # open-backlog aging snapshot (task 25)
+  "R/10_spatial.R",           # spatial hot-spots; needs scorecard from 03 (task 26)
   "deploy/build_deploy_db.R"  # refresh the slim deploy DB (manual redeploy)
 )
 
