@@ -70,14 +70,23 @@ print(as.data.frame(utils::head(pc, 6)), row.names = FALSE)
 cat("  most negative (resolves faster when busier):\n")
 print(as.data.frame(utils::tail(pc, 6)), row.names = FALSE)
 
+# One-row headline summary (for the dashboard value boxes; the pooled rho is not
+# recoverable from the per-category table alone).
+demand_coupling_overall <- res$pooled |>
+  dplyr::mutate(median_rho   = stats::median(pc$rho),
+                pct_positive = mean(pc$rho > 0))
+
 # Persist -----------------------------------------------------------------------
-DBI::dbWriteTable(con, "demand_coupling",         pc,          overwrite = TRUE)
-DBI::dbWriteTable(con, "demand_coupling_monthly", res$monthly, overwrite = TRUE)
+DBI::dbWriteTable(con, "demand_coupling",         pc,                      overwrite = TRUE)
+DBI::dbWriteTable(con, "demand_coupling_monthly", res$monthly,             overwrite = TRUE)
+DBI::dbWriteTable(con, "demand_coupling_overall", demand_coupling_overall, overwrite = TRUE)
 if (requireNamespace("readr", quietly = TRUE)) {
-  readr::write_csv(pc,          here::here("output", "demand_coupling_by_category.csv"))
-  readr::write_csv(res$monthly, here::here("output", "demand_coupling_monthly.csv"))
+  readr::write_csv(pc,                      here::here("output", "demand_coupling_by_category.csv"))
+  readr::write_csv(res$monthly,            here::here("output", "demand_coupling_monthly.csv"))
+  readr::write_csv(demand_coupling_overall, here::here("output", "demand_coupling_overall.csv"))
 } else {
-  utils::write.csv(pc,          here::here("output", "demand_coupling_by_category.csv"), row.names = FALSE)
-  utils::write.csv(res$monthly, here::here("output", "demand_coupling_monthly.csv"),     row.names = FALSE)
+  utils::write.csv(pc,                      here::here("output", "demand_coupling_by_category.csv"), row.names = FALSE)
+  utils::write.csv(res$monthly,            here::here("output", "demand_coupling_monthly.csv"),     row.names = FALSE)
+  utils::write.csv(demand_coupling_overall, here::here("output", "demand_coupling_overall.csv"),    row.names = FALSE)
 }
-message("\nWrote demand_coupling (per-category) + demand_coupling_monthly (detail).")
+message("\nWrote demand_coupling + demand_coupling_monthly + demand_coupling_overall.")

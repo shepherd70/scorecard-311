@@ -58,6 +58,22 @@ equity    <- tryCatch(.tbl("equity_index"), error = function(e) NULL)
 # Per-household demand context (task 10); absent if 06 hasn't been run.
 households <- tryCatch(.tbl("community_households"), error = function(e) NULL)
 
+# Extended-analysis layers (tasks 23-26); NULL if 07-10 / the deploy DB predate
+# them, so the panels degrade gracefully on an older bundle.
+temporal_trends         <- tryCatch(.tbl("temporal_trends"),         error = function(e) NULL)
+temporal_trend_summary  <- tryCatch(.tbl("temporal_trend_summary"),  error = function(e) NULL)
+temporal_overall        <- tryCatch(.tbl("temporal_overall"),        error = function(e) NULL)
+demand_coupling         <- tryCatch(.tbl("demand_coupling"),         error = function(e) NULL)
+demand_coupling_monthly <- tryCatch(.tbl("demand_coupling_monthly"), error = function(e) NULL)
+demand_coupling_overall <- tryCatch(.tbl("demand_coupling_overall"), error = function(e) NULL)
+backlog_aging           <- tryCatch(.tbl("backlog_aging"),           error = function(e) NULL)
+backlog_distribution    <- tryCatch(.tbl("backlog_distribution"),    error = function(e) NULL)
+backlog_oldest          <- tryCatch(.tbl("backlog_oldest"),          error = function(e) NULL)
+backlog_overall         <- tryCatch(.tbl("backlog_overall"),         error = function(e) NULL)
+spatial_communities     <- tryCatch(.tbl("spatial_communities"),     error = function(e) NULL)
+spatial_autocorr        <- tryCatch(.tbl("spatial_autocorr"),        error = function(e) NULL)
+spatial_overall         <- tryCatch(.tbl("spatial_overall"),         error = function(e) NULL)
+
 # Winter-seasonal categories are scored on their active season only (task 11);
 # carry the same restriction into the on-demand KM curves so they match the
 # scorecard table. Empty/absent table => no restriction (back-compatible).
@@ -108,3 +124,7 @@ cell_survival <- function(comm, svc) {
 # Modules ----------------------------------------------------------------------
 source(file.path(root, "shiny", "modules", "mod_citywide_ranking.R"))
 source(file.path(root, "shiny", "modules", "mod_community_detail.R"))
+source(file.path(root, "shiny", "modules", "mod_trends.R"))
+source(file.path(root, "shiny", "modules", "mod_coupling.R"))
+source(file.path(root, "shiny", "modules", "mod_backlog.R"))
+source(file.path(root, "shiny", "modules", "mod_spatial.R"))
