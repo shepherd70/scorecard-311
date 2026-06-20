@@ -87,11 +87,16 @@ const TASKS = [
   {id: 19, program: 'Documentation',        milestone: 'Draft 1', task: 'Complete README data dictionary after schema confirmation'},
   {id: 20, program: 'Testing & QA',         milestone: 'Draft 2', task: 'Unit tests for fn_metrics using synthetic censored data with known KM median'},
   {id: 21, program: 'Testing & QA',         milestone: 'Draft 2', task: 'Edge-case tests for map_columns (missing fields, zero-row windows)'},
-  {id: 22, program: 'Deployment & Rollout', milestone: 'Final',   task: 'Publish dashboard with City of Calgary attribution per Open Government Licence'}
+  {id: 22, program: 'Deployment & Rollout', milestone: 'Final',   task: 'Publish dashboard with City of Calgary attribution per Open Government Licence'},
+  {id: 23, program: 'Extended Analysis',    milestone: 'Extension', task: 'Responsiveness over time: per-category Kaplan-Meier resolution-time trend by request-year cohort'},
+  {id: 24, program: 'Extended Analysis',    milestone: 'Extension', task: 'Demand-responsiveness coupling: does within-category resolution slow when request volume surges?'},
+  {id: 25, program: 'Extended Analysis',    milestone: 'Extension', task: 'Open-backlog aging: age distribution of currently-open requests + oldest-open leaderboard'},
+  {id: 26, program: 'Extended Analysis',    milestone: 'Extension', task: 'Spatial hot-spots: Moran I / Getis-Ord on within-category ranks over community centroids'}
 ];
 
 const PROGRAM_ORDER = ['Data Pipeline','Metric Layer','Equity Overlay',
-  'Shiny Dashboard','Data Story','Documentation','Testing & QA','Deployment & Rollout'];
+  'Shiny Dashboard','Data Story','Documentation','Testing & QA','Deployment & Rollout',
+  'Extended Analysis'];
 const LABELS = {'complete':'Complete','in-progress':'In Progress','not-started':'Not Started'};
 let activeFilter = 'all';
 
