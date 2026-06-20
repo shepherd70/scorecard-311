@@ -131,6 +131,90 @@ well — which is what makes the backlogged categories above stand out.
 
 ---
 
+## Extended case files (2026-06-20) — time, load, space, live backlog
+
+*Cases #1–3 are cross-sectional (one median per cell over 2023→). Four new layers
+(run-order steps 7–10) add the dimensions a single snapshot can't show.
+Reproduce from `output/temporal_*.csv`, `output/demand_coupling_*.csv`,
+`output/backlog_*.csv`, `output/spatial_*.csv`.*
+
+## Case File #4 — The Sign Backlog Is Getting Worse · VERDICT: **OPEN**
+
+Case #1 found the sign backlog; the trend layer shows it is **widening, not
+holding**. Tracking `Roads - Signs - Missing - Damaged` by request-year cohort
+(Kaplan–Meier median, censored at the snapshot), the cohort median climbed from
+**~8 days in 2016 to ~156 days in 2025** — a Theil–Sen slope of **+18 days per
+year**, the steepest deterioration of any responsiveness category. The Case #1
+backlog is not a stable equilibrium; it has compounded for most of a decade.
+
+The same layer files the counter-evidence fairly. Of 220 trend-summarised
+categories, **37 are improving** outright — most strikingly `Roads - Pothole
+Maintenance` (~36 → ~1 day) and `Roads - Signs - Traffic and Roadmarking`
+(~199 → ~7). The City demonstrably *can* drive a category's resolution time down;
+missing/damaged signs is going the other way.
+
+**Verdict — OPEN, and trending the wrong way.** Pair with Case #1.
+
+## Case File #5 — Does the City Slow Down When Busy? · VERDICT: **OPEN (modest)**
+
+A queueing question no volume dashboard asks: within a category, do months of
+heavier request inflow resolve slower? Across 106 categories with enough monthly
+history, the pooled within-category association is **Spearman ρ ≈ +0.10
+(p ≈ 2×10⁻⁹)**, and **66% of categories are positive**. The effect is small but
+real and systematic — and concentrates exactly where queueing predicts:
+weather-driven surge services. `WATS - Catch Basin Concerns` (ρ 0.78),
+`WATS - Service and Main Valve Issues` (0.73), and `Bylaw - Snow and Ice on
+Sidewalk` (0.73) all slow markedly in their busy months.
+
+**Verdict — OPEN (modest).** The City slows a little under load, mostly in
+storm-driven categories. Filed as an association, not causation: a backlogged
+category's recent months carry more censoring, which can mask or invert the
+signal (the heavily-open sign backlog reads negative here). Read per-category.
+
+## Case File #6 — The Standing Backlog · VERDICT: **OPEN**
+
+The scorecard measures how fast requests *close*; this asks what is **open right
+now**. As of the 2026-06-11 snapshot, **68,182 responsiveness requests are open,
+median age 697 days — and 47.7% have been open more than two years.** The oldest
+single open request dates to August 2017 (~8.8 years). The largest aging
+backlogs corroborate the earlier cases: curb-and-gutter repair (5,440 open,
+median 582 d), backlane maintenance (3,528 / 644 d), and missing/damaged signs
+(4,195 / 175 d).
+
+This view also caught a **data-quality flag**: `311 Contact Us` accounts for
+**26,490 open requests (~39% of the entire backlog), 98% over a year old** — it
+behaves like a contact log that never formally closes, not a field response. It
+passes the conservative name-based classifier as `responsiveness` and should be
+reviewed for the task-9 exclusion policy; excluding it would cut the "median 697
+days" figure substantially.
+
+**Verdict — OPEN.** A large, genuinely old standing backlog exists; quantify it
+net of the `311 Contact Us` artifact before headlining a single number.
+
+## Case File #7 — Slowness Clusters — But Not Where Equity Predicts · VERDICT: **RESOLVED (reframes Case #3)**
+
+Case #3 found **no** association between slowness and the equity index and left
+the equity question INCONCLUSIVE. The spatial layer explains why. Testing the
+within-category slowness rank for geographic clustering returns a **global
+Moran's I of 0.144 (z = 4.3, p ≈ 2×10⁻⁵)**: slow communities **do** sit next to
+other slow communities — and 48 of 78 categories cluster significantly. The
+variation is not random.
+
+But the cluster is in an unexpected place. The Getis–Ord Gi\* **hot (slow)**
+spots are **affluent inner-city communities along the Elbow River** — Roxboro,
+Rideau Park, Erlton, **Elbow Park (the city's *highest*-equity community)**,
+Cliff Bungalow, Mission. The **cold (fast)** spots are southwest (Oakridge, Pump
+Hill, Bayview). Slowness is strongly **geographic**, but that geography runs
+*orthogonal to* — if anything mildly opposite — the equity index.
+
+**Verdict — RESOLVED.** This closes the loop on Case #3: there is no equity gap
+**because** the geography of slow service is **operational, not socioeconomic** —
+older, established inner-city neighbourhoods (mature trees, aging infrastructure,
+on-street complexity) generate slower-clearing work regardless of affluence. The
+equity question is answered; the remaining question is operational.
+
+---
+
 ## Methods & honest limits
 
 - **Right-censoring.** KM median treats open requests as censored at the data
@@ -150,8 +234,23 @@ well — which is what makes the backlogged categories above stand out.
   multiple testing — treat individual category signals as leads.
 - **Equity coverage.** 2021 index vs 2023→ responsiveness; 8,380 of 9,612 scored
   cells (182 communities) covered.
+- **Trends (Case #4).** Cohort = request-year; KM median censored at the snapshot,
+  so immature recent cohorts read NA, not falsely-fast. Direction is a Theil–Sen
+  slope (robust to a single odd year). Spans 2016→, so pre-2021 practice differs —
+  the trend *shows* that change rather than hiding it.
+- **Coupling (Case #5).** Monthly inflow vs that cohort's KM median, within
+  category; months <90 days before the snapshot (immature) or with <20 closures
+  are dropped; pooled on within-category percentiles. Association, not causation.
+- **Backlog (Case #6).** Open rows (non-terminal status) across all years, aged at
+  the snapshot, responsiveness-classified only (so multi-year capital works are
+  not mislabeled backlog). `311 Contact Us` is an unresolved classifier edge case.
+- **Spatial (Case #7).** Community centroids = mean of request points (Calgary
+  bbox, ≥30 points); k-NN (k=6) spatial weights; Moran's I and Getis–Ord Gi\* with
+  normal-approximation significance. Hand-rolled in base R — no `sf`/`spdep`.
 
-*Reproduce: `R/03_build_metrics.R` (scorecard), `R/04_ingest_equity.R` +
-`R/05_equity_analysis.R` (equity). Underlying tables in
-`output/scorecard_comm_x_category.csv`, `output/citywide_by_category.csv`,
-`output/equity_association_by_category.csv`.*
+*Reproduce: core — `R/03_build_metrics.R` (scorecard), `R/04_ingest_equity.R` +
+`R/05_equity_analysis.R` (equity). Extended — `R/07_trends.R`,
+`R/08_demand_coupling.R`, `R/09_backlog_aging.R`, `R/10_spatial.R`. Underlying
+tables in `output/scorecard_comm_x_category.csv`, `output/citywide_by_category.csv`,
+`output/equity_association_by_category.csv`, `output/temporal_*.csv`,
+`output/demand_coupling_*.csv`, `output/backlog_*.csv`, `output/spatial_*.csv`.*

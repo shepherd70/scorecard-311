@@ -41,6 +41,10 @@ source(here::here("R", "fn", "fn_db.R"))
 source(here::here("R", "fn", "fn_metrics.R"))
 source(here::here("R", "fn", "fn_equity.R"))
 source(here::here("R", "fn", "fn_households.R"))
+source(here::here("R", "fn", "fn_trends.R"))
+source(here::here("R", "fn", "fn_demand_coupling.R"))
+source(here::here("R", "fn", "fn_backlog.R"))
+source(here::here("R", "fn", "fn_spatial.R"))
 
 DB_PATH <- here::here("data", "processed", "yyc311.sqlite")
 

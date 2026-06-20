@@ -80,6 +80,42 @@ The City's own dashboards report request *volumes*. This project measures
    communities — the same coverage limit as the equity overlay. Surfaced in the
    dashboard's community view.
 
+## Extended analysis (time, load, space, live backlog)
+
+The scorecard above is **cross-sectional** — one censoring-aware median per
+category×community over the 2023→ frame. Four further layers (run-order steps
+7–10) add the dimensions a single snapshot can't show. Full write-up and figures
+in `docs/scorecard-311-data-story.md`.
+
+1. **Responsiveness over time** (`07_trends.R`). Per-category KM median by
+   request-year cohort (2016→), censored at the snapshot so immature recent
+   cohorts honestly read NA rather than falsely-fast. Of 220 trend-summarised
+   categories: **41 worsening / 142 flat / 37 improving**. The headline sign
+   backlog (*Roads – Signs – Missing – Damaged*) degraded from ~8 days (2016)
+   to ~156 (2025), **+18 days/yr**; potholes and traffic/road-marking signs
+   improved sharply. Comparisons stay within category; pre-2021 practice differs
+   (the trend shows that change rather than hiding it).
+2. **Demand–responsiveness coupling** (`08_demand_coupling.R`). Does the City
+   slow when busy? Within category, monthly inflow vs that cohort's KM median.
+   Pooled Spearman **ρ ≈ +0.10 (p ≈ 2e-9)**, with **66% of 106 tested categories
+   positive** — a modest but real "slows under load," concentrated in
+   weather-driven services (catch basins, valves, snow/ice on sidewalk). An
+   association, not a causal queueing test (see the module's censoring caveat).
+3. **Open-backlog aging** (`09_backlog_aging.R`). What is open *right now* and how
+   old. **~68k open responsiveness requests, median age ~697 days, ~48% open over
+   two years**; the oldest single request has been open ~8.8 years. This is the
+   live backlog the close-time view can't see — and it flags *311 Contact Us*
+   (26k open, ~98% over a year) as a non-closing contact channel that inflates
+   the total (see caveats).
+4. **Spatial hot-spots** (`10_spatial.R`). Does slowness cluster geographically?
+   Global **Moran's I = 0.144 (z = 4.3, p ≈ 2e-5)** on the within-category
+   slowness rank — **it clusters** — and 48 of 78 categories cluster
+   significantly. Crucially the slow (Getis–Ord Gi\* hot) cluster is **affluent
+   inner-city / Elbow-river communities** (Elbow Park, Mission, Roxboro), **not**
+   low-equity ones. That is *why* the equity overlay finds no gap: the geography
+   of slowness is **operational, not socioeconomic**. Hand-rolled Moran's I / Gi\*
+   in base R — no `sf`/`spdep`.
+
 ## Setup (one time)
 
 Clone the repo, then restore the pinned package versions with `renv`. Opening R
@@ -110,6 +146,16 @@ via PR (see PLAN.md working agreements).
 | 4 | `R/04_ingest_equity.R` | Pulls the Calgary Equity Index, builds a community → equity-score crosswalk (`equity_index` table) → SQLite + `output/equity_index.csv`. | seconds |
 | 5 | `R/05_equity_analysis.R` | Tests whether within-category responsiveness is systematically associated with community equity → `equity_association` table + `output/equity_association_by_category.csv`. | seconds |
 | 6 | `R/06_ingest_households.R` | Pulls 2021 census household counts (`msjx-5ygv`) and normalizes 311 volume to annualized requests per 1,000 households per community (`community_households` table), flagging low-confidence rates on stale/small 2021 bases → SQLite + `output/community_households.csv`. | seconds |
+| 7 | `R/07_trends.R` | **Responsiveness over time.** Per-category Kaplan–Meier resolution-time trend by request-year cohort over the full 2016→ history (`temporal_trends`), a Theil–Sen days/yr direction summary (`temporal_trend_summary`), and pooled + mix-robust citywide series (`temporal_overall`) → SQLite + `output/*.csv`. | minutes |
+| 8 | `R/08_demand_coupling.R` | **Demand–responsiveness coupling.** Within each category, monthly request inflow vs that cohort's KM median; per-category Spearman + pooled read on within-category percentiles (`demand_coupling`, `demand_coupling_monthly`) → SQLite + `output/*.csv`. | minute |
+| 9 | `R/09_backlog_aging.R` | **Open-backlog aging.** Ages every currently-open responsiveness request at the snapshot: bucketed distribution (`backlog_distribution`), per-category summary (`backlog_aging`), oldest-open leaderboard (`backlog_oldest`) → SQLite + `output/*.csv`. | seconds |
+| 10 | `R/10_spatial.R` | **Spatial hot-spots.** Community centroids + k-NN Moran's I on the within-category slowness rank (`spatial_overall`), Getis–Ord Gi\* hot/cold spots (`spatial_communities`), per-category Moran's I (`spatial_autocorr`) → SQLite + `output/*.csv` (+ a base-graphics map). Needs the scorecard from step 3. | minutes |
+
+> Steps 7–10 are the **extended-analysis** layers (tracker tasks 23–26): they read
+> the request store / scorecard built by steps 2–3 and add the time, load, space,
+> and live-backlog dimensions the cross-sectional scorecard lacks. The daily
+> refresh (`deploy/refresh.ps1`) runs them after step 3. See **Extended analysis**
+> above and `docs/scorecard-311-data-story.md` for the findings.
 
 ## Project layout
 
@@ -121,13 +167,19 @@ app.R                    shinyapps.io entrypoint (bundles shiny/ + shared code)
 deploy/                  build_deploy_db.R, deploy.R, DEPLOY.md (publish runbook),
                          refresh.ps1 + register_refresh_task.ps1 (scheduled refresh)
 R/00_setup.R             packages, token, paths — sourced by every script
-R/01..06_*.R             pipeline steps, in run order
+R/01..06_*.R             core pipeline (ingest → scorecard → equity → households)
+R/07..10_*.R             extended analysis (trends, coupling, backlog, spatial)
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
 R/fn/fn_db.R             SQLite schema, upserts, ingest log (Roxygen2)
 R/fn/fn_metrics.R        survival frame, KM median, scorecard (Roxygen2)
 R/fn/fn_equity.R         equity fetch, community crosswalk, association (Roxygen2)
 R/fn/fn_households.R     household fetch, demand-per-household normalization (Roxygen2)
-tests/                   metric/DB/classify/seasonal/equity/households tests (Rscript tests/test_*.R)
+R/fn/fn_trends.R         KM resolution-time trend by year cohort + Theil–Sen (Roxygen2)
+R/fn/fn_demand_coupling.R monthly inflow vs cohort resolution-time coupling (Roxygen2)
+R/fn/fn_backlog.R        open-backlog age distribution / summary / leaderboard (Roxygen2)
+R/fn/fn_spatial.R        community centroids, kNN weights, Moran's I, Getis–Ord Gi* (Roxygen2)
+tests/                   metric/DB/classify/seasonal/equity/households + trends/
+                         coupling/backlog/spatial tests (Rscript tests/test_*.R)
 data/processed/          yyc311.sqlite (gitignored)
 docs/                    tracker HTML + state JSON, schema snapshot
 output/                  scorecard CSVs (gitignored)
@@ -207,7 +259,23 @@ manual redeploy (`deploy/deploy.R`) publishes the refreshed data.
   communities that grew since 2021 and is flagged low-confidence (or absent)
   there; it is context, not part of the resolution-time scorecard.
 - Some categories auto-close or close administratively (tracker task 9
-  defines exclusions before headline claims).
-- Pre-2021 operational practice may differ; default analysis window is the
-  last 3 full years (`ANALYSIS_FROM` in `03_build_metrics.R`).
+  defines exclusions before headline claims). The open-backlog layer
+  (`09_backlog_aging.R`) surfaced a related case: ***311 Contact Us*** is a
+  catch-all contact channel that is opened but rarely closed (26k open, ~98%
+  over a year — ~39% of the whole open backlog). It passes the conservative
+  name-based classifier as `responsiveness`, so it currently inflates the
+  backlog and appears in the trend/coupling layers; treat it as a candidate for
+  the task-9 exclusion policy (→ informational/feedback) rather than a genuine
+  field-response backlog.
+- Pre-2021 operational practice may differ; the cross-sectional scorecard uses
+  the last 3 full years (`ANALYSIS_FROM` in `03_build_metrics.R`), while the
+  trend layer (`07_trends.R`) deliberately spans 2016→ to *show* that change.
+- The demand–coupling result (`08_demand_coupling.R`) is an association, not a
+  causal queueing test: a slow category's most-recent eligible months still
+  carry more censoring than its older ones, which can bias coupling negative if
+  load also trended up. Read per-category rhos, not just the pool.
+- Spatial clustering (`10_spatial.R`) is computed on centroids (mean of request
+  points) with a k-NN weight graph (k is a modelling choice). The finding —
+  slowness clusters geographically but **not** along equity lines — should be
+  read together with the equity overlay, not as a contradiction of it.
 - Attribution required on anything published; no implied City endorsement.
