@@ -118,7 +118,8 @@ config/column_map.R      single source of truth for Socrata field names
 config/service_classes.R request-type classifier + exclusion policy
 config/seasonal.R        winter-only seasonal detection + active-season restriction
 app.R                    shinyapps.io entrypoint (bundles shiny/ + shared code)
-deploy/                  build_deploy_db.R, deploy.R, DEPLOY.md (publish runbook)
+deploy/                  build_deploy_db.R, deploy.R, DEPLOY.md (publish runbook),
+                         refresh.ps1 + register_refresh_task.ps1 (scheduled refresh)
 R/00_setup.R             packages, token, paths — sourced by every script
 R/01..06_*.R             pipeline steps, in run order
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
@@ -179,6 +180,23 @@ Rscript deploy/deploy.R            # bundle + push
 Full steps and limits in `deploy/DEPLOY.md`. The **Open Government Licence – City
 of Calgary** attribution is shown in the app footer (required on anything
 published).
+
+## Scheduled refresh
+
+`deploy/refresh.ps1` re-ingests the trailing 6-month band (the ingest is
+resumable) and rebuilds the downstream layers — metrics → equity test → household
+demand → slim deploy DB — logging to `logs/refresh-<timestamp>.log`. Register it
+with Windows Task Scheduler (daily at 03:00 by default):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy/register_refresh_task.ps1
+```
+
+Validate the orchestration without hitting the portal via `refresh.ps1 -DryRun`.
+Change cadence with `-Time`, or remove the task with `Unregister-ScheduledTask
+-TaskName "Calgary311 Scorecard Refresh"`. R must be on `PATH` (or installed under
+`C:\Program Files\R`). The equity index (2021, static) is not auto-refreshed; a
+manual redeploy (`deploy/deploy.R`) publishes the refreshed data.
 
 ## Known caveats to carry into any write-up
 

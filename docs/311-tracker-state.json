@@ -20,8 +20,8 @@
     "notes": "Field-fidelity spot-check passed (2026-06-18) via R/util_field_fidelity.R: seeded (set.seed(311)) random draw of 20 stored requests spanning 11 years (16-* through 26-*), re-queried from the live portal by service_request_id and run through the SAME map_columns() transform. 20/20 ids found; 220 (id x field) comparisons; 0 immutable mismatches, 0 mutable mismatches, 0 drift -- every field of every sampled record matches the portal exactly. Immutable fields (requested_date, service_name, comm_code/name, source, lon/lat) require exact match; mutable fields (status, closed_date, updated_date) allow open->closed / later-timestamp DRIFT but none was needed (store captured 2026-06-14, checked 4 days later). Audit record: docs/field-fidelity-spotcheck-2026-06-18.md. Closes Draft 1 of the Data Pipeline."
   },
   "6": {
-    "status": "not-started",
-    "notes": ""
+    "status": "in-progress",
+    "notes": "Scheduled-refresh tooling built + dry-run tested (2026-06-20); only the actual task registration on the owner's machine remains (a system change + cadence choice, deliberately not auto-applied). deploy/refresh.ps1 re-ingests the trailing 6-month band (resumable) then rebuilds metrics (03) -> equity test (05) -> household demand (06) -> slim deploy DB, resolving Rscript even under a minimal PATH (falls back to C:\\Program Files\\R), logging to logs/refresh-<timestamp>.log, and failing fast with a non-zero exit on any step. Equity (04) intentionally skipped (static 2021). deploy/register_refresh_task.ps1 registers a Windows Scheduled Task (default daily 03:00; -Time to change; 6h execution limit; StartWhenAvailable for missed runs) -> Register-ScheduledTask. -DryRun verified: Rscript resolved to R-4.6.0, all 5 steps sequenced, log written. README 'Scheduled refresh' section + .gitignore logs/. TO FINISH: powershell -File deploy/register_refresh_task.ps1 (pick cadence)."
   },
   "7": {
     "status": "complete",
