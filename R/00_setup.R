@@ -40,6 +40,7 @@ source(here::here("R", "fn", "fn_socrata.R"))
 source(here::here("R", "fn", "fn_db.R"))
 source(here::here("R", "fn", "fn_metrics.R"))
 source(here::here("R", "fn", "fn_equity.R"))
+source(here::here("R", "fn", "fn_households.R"))
 
 DB_PATH <- here::here("data", "processed", "yyc311.sqlite")
 

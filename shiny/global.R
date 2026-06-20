@@ -45,6 +45,8 @@ DBI::dbExecute(con,
 scorecard <- .tbl("scorecard")
 citywide  <- .tbl("citywide")
 equity    <- tryCatch(.tbl("equity_index"), error = function(e) NULL)
+# Per-household demand context (task 10); absent if 06 hasn't been run.
+households <- tryCatch(.tbl("community_households"), error = function(e) NULL)
 
 # Winter-seasonal categories are scored on their active season only (task 11);
 # carry the same restriction into the on-demand KM curves so they match the

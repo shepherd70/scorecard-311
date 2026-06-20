@@ -20,6 +20,9 @@ DATASET_311        <- "iahh-g8bj"   # 311 Service Requests (history predates 201
                                     # we ingest 2016-> via INGEST_START_DATE below)
 DATASET_EQUITY     <- "xeek-u7v8"   # Calgary Equity Index Matrix (5-domain index
                                     # at CSA grain; TOTAL WEIGHTED SCORE per area)
+DATASET_HOUSEHOLDS <- "msjx-5ygv"   # 2021 Federal Census Families and Households
+                                    # by Community (total_private_households,
+                                    # keyed by community_code -> 311 comm_code)
 
 # Field map: internal_name = "socrata_api_field_name" -----------------------
 # VERIFY with 01_discover_schema.R before trusting downstream metrics.

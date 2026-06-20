@@ -69,6 +69,16 @@ The City's own dashboards report request *volumes*. This project measures
    systematically slower. A handful of categories show signals in either
    direction (see `output/equity_association_by_category.csv`), but they do not
    aggregate to a structural gap.
+8. **Demand normalized per household.** Raw request volume mostly tracks
+   community *size*. To make it comparable, `06_ingest_households.R` joins the
+   City's 2021 federal-census household counts (`msjx-5ygv`) and computes
+   annualized responsiveness requests per 1,000 households per community — a
+   demand/intensity context layer (the resolution-time scorecard is unchanged).
+   Because a 2021 base is a stale denominator for communities that grew since,
+   the rate is flagged low-confidence below 500 households (new-growth areas,
+   e.g. Pine Creek's implied ~17 requests/household/yr) and absent for post-2021
+   communities — the same coverage limit as the equity overlay. Surfaced in the
+   dashboard's community view.
 
 ## Setup (one time)
 
@@ -99,6 +109,7 @@ via PR (see PLAN.md working agreements).
 | 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), restricts winter-only services (snow/ice) to their active season (`config/seasonal.R`), then builds `scorecard`, `citywide`, `service_class`, and `seasonality` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`, `seasonality.csv`). | minutes |
 | 4 | `R/04_ingest_equity.R` | Pulls the Calgary Equity Index, builds a community → equity-score crosswalk (`equity_index` table) → SQLite + `output/equity_index.csv`. | seconds |
 | 5 | `R/05_equity_analysis.R` | Tests whether within-category responsiveness is systematically associated with community equity → `equity_association` table + `output/equity_association_by_category.csv`. | seconds |
+| 6 | `R/06_ingest_households.R` | Pulls 2021 census household counts (`msjx-5ygv`) and normalizes 311 volume to annualized requests per 1,000 households per community (`community_households` table), flagging low-confidence rates on stale/small 2021 bases → SQLite + `output/community_households.csv`. | seconds |
 
 ## Project layout
 
@@ -107,12 +118,13 @@ config/column_map.R      single source of truth for Socrata field names
 config/service_classes.R request-type classifier + exclusion policy
 config/seasonal.R        winter-only seasonal detection + active-season restriction
 R/00_setup.R             packages, token, paths — sourced by every script
-R/01..05_*.R             pipeline steps, in run order
+R/01..06_*.R             pipeline steps, in run order
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
 R/fn/fn_db.R             SQLite schema, upserts, ingest log (Roxygen2)
 R/fn/fn_metrics.R        survival frame, KM median, scorecard (Roxygen2)
 R/fn/fn_equity.R         equity fetch, community crosswalk, association (Roxygen2)
-tests/                   metric/DB/classify/seasonal/equity tests (Rscript tests/test_*.R)
+R/fn/fn_households.R     household fetch, demand-per-household normalization (Roxygen2)
+tests/                   metric/DB/classify/seasonal/equity/households tests (Rscript tests/test_*.R)
 data/processed/          yyc311.sqlite (gitignored)
 docs/                    tracker HTML + state JSON, schema snapshot
 output/                  scorecard CSVs (gitignored)
@@ -138,10 +150,20 @@ Verify against `docs/schema_snapshot.txt` after running step 1.
 | `distinguishable_from_citywide` (derived) | TRUE when a cell's KM-median CI excludes the citywide-category median |
 | `season_scope` (derived) | `winter-only` for in-season snow/ice categories (scored Nov–Mar), `all-year` otherwise |
 
+The per-household demand layer lives in its own `community_households` table
+(`comm_code`, `comm_name`, `households`, `avg_hh_size`, `n_requests`,
+`req_per_1k_hh_yr`, `reliable_base`): `req_per_1k_hh_yr` is annualized
+responsiveness requests per 1,000 households, and `reliable_base = FALSE` flags
+communities whose 2021 household base is too small/stale to trust.
+
 ## Known caveats to carry into any write-up
 
 - Request *reporting* propensity varies by community; this measures the
-  City's response to reported issues, not underlying issue prevalence.
+  City's response to reported issues, not underlying issue prevalence. The
+  per-household demand layer (`06_ingest_households.R`) quantifies that volume
+  per 1,000 households but uses a 2021 census base, so it over-states
+  communities that grew since 2021 and is flagged low-confidence (or absent)
+  there; it is context, not part of the resolution-time scorecard.
 - Some categories auto-close or close administratively (tracker task 9
   defines exclusions before headline claims).
 - Pre-2021 operational practice may differ; default analysis window is the
