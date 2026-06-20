@@ -32,6 +32,9 @@ data/raw/*
 # Scheduled-refresh logs
 logs/
 
+# rsconnect deploy metadata (machine-specific; no secrets, but not shared state)
+rsconnect/
+
 # OS
 .DS_Store
 Thumbs.db
