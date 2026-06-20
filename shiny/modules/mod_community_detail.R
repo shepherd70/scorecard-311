@@ -21,7 +21,9 @@ mod_community_detail_ui <- function(id) {
       bslib::value_box("Equity score", textOutput(ns("equity")),
                        theme = "primary"),
       bslib::value_box("Scored categories", textOutput(ns("n_cat")),
-                       theme = "secondary")
+                       theme = "secondary"),
+      bslib::value_box("Requests / 1k households·yr", textOutput(ns("demand")),
+                       theme = "info")
     ),
     bslib::card(
       bslib::card_header(textOutput(ns("curve_title"))),
@@ -58,6 +60,17 @@ mod_community_detail_server <- function(id) {
                    if (e$n_csa[1] > 1) " (avg)" else "")
     })
     output$n_cat <- renderText(format(nrow(comm_cells()), big.mark = ","))
+
+    # Annualized 311 responsiveness requests per 1,000 households (demand
+    # context, task 10). 2021 census base, so flagged low-confidence where the
+    # household count is too small/stale to trust (new-growth communities).
+    output$demand <- renderText({
+      if (is.null(households)) return("n/a")
+      h <- dplyr::filter(households, comm_name == input$community)
+      if (nrow(h) == 0 || !as.logical(h$has_households[1])) return("No 2021 data")
+      v <- format(round(h$req_per_1k_hh_yr[1]), big.mark = ",")
+      if (!as.logical(h$reliable_base[1])) paste0(v, " (low conf.)") else v
+    })
 
     output$curve_title <- renderText({
       req(input$category)

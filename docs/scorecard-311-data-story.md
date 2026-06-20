@@ -6,8 +6,8 @@ Service Requests (`iahh-g8bj`), analysis frame 2023-01-01 → 2026-06-11
 that treats still-open requests as right-censored — the honest number where
 backlogs exist — and reported beside the naive "median of closed requests."
 All comparisons are **within request type**; non-responsiveness request types
-(inquiries, feedback, applications, capital works) are excluded. See README for
-method.*
+(inquiries, feedback, applications, capital works) are excluded, and winter-only
+services (snow/ice) are scored on their active season. See README for method.*
 
 Three questions opened this investigation: **which communities get faster
 service, for which request types, and is the gap systematic?** Below are the
@@ -100,10 +100,10 @@ City's official **Calgary Equity Index** (5-domain weighted score). If
 disadvantaged communities were systematically slower, lower equity scores would
 track with worse (higher) percentile ranks. They do not:
 
-- **Pooled association: Spearman ρ = 0.001 (p = 0.89); linear slope ≈ 0
-  (p = 0.71).** Effectively zero.
-- **Per category:** the 109 categories split **53% negative / 47% positive**
-  around a median ρ of −0.018 — scatter around zero, not a consistent tilt.
+- **Pooled association: Spearman ρ = 0.003 (p = 0.82); linear slope ≈ 0
+  (p = 0.61).** Effectively zero.
+- **Per category:** the 109 categories split **52% negative / 48% positive**
+  around a median ρ of −0.009 — scatter around zero, not a consistent tilt.
 
 Within request type, **lower-equity communities are not systematically slower.**
 That is a genuinely reassuring result for service equity — but it is filed
@@ -141,10 +141,14 @@ well — which is what makes the backlogged categories above stand out.
 - **Scope.** Non-responsiveness request types are excluded (inquiries, feedback,
   applications, capital works, dead stubs) — ~79% of requests retained. Cells
   under n = 30 are reported but not scored.
+- **Seasonal services.** Winter-only field services (snow/ice) are scored on
+  their active season (Nov–Mar), not the full year: their sparse off-season
+  requests are unrepresentative and would bias the in-season number optimistic.
+  Flagged data-drivenly (≥85% winter share); see `output/seasonality.csv`.
 - **Uncertainty.** Distinguishable-from-citywide claims use the cell's 95% KM
   confidence interval. Per-category equity correlations are not corrected for
   multiple testing — treat individual category signals as leads.
-- **Equity coverage.** 2021 index vs 2023→ responsiveness; 8,390 of 9,629 scored
+- **Equity coverage.** 2021 index vs 2023→ responsiveness; 8,380 of 9,612 scored
   cells (182 communities) covered.
 
 *Reproduce: `R/03_build_metrics.R` (scorecard), `R/04_ingest_equity.R` +

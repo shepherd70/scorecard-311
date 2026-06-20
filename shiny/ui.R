@@ -17,5 +17,17 @@ ui <- bslib::page_navbar(
   bslib::nav_item(
     tags$span(class = "navbar-text small",
               "KM = censoring-aware median · within-category · n ≥ 30 scored")
+  ),
+
+  # Open Government Licence attribution (required on anything published).
+  footer = tags$div(
+    class = "small text-muted px-3 py-2",
+    style = "border-top: 1px solid rgba(255,255,255,.1);",
+    HTML(paste0(
+      "Contains information licensed under the ",
+      "<a href='https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa' ",
+      "target='_blank' rel='noopener'>Open Government Licence – City of Calgary</a>. ",
+      "Source: 311 Service Requests (<code>iahh-g8bj</code>), data.calgary.ca. ",
+      "Not affiliated with or endorsed by The City of Calgary."))
   )
 )

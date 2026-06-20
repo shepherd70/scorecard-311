@@ -35,10 +35,12 @@ suppressPackageStartupMessages({
 
 source(here::here("config", "column_map.R"))
 source(here::here("config", "service_classes.R"))
+source(here::here("config", "seasonal.R"))
 source(here::here("R", "fn", "fn_socrata.R"))
 source(here::here("R", "fn", "fn_db.R"))
 source(here::here("R", "fn", "fn_metrics.R"))
 source(here::here("R", "fn", "fn_equity.R"))
+source(here::here("R", "fn", "fn_households.R"))
 
 DB_PATH <- here::here("data", "processed", "yyc311.sqlite")
 

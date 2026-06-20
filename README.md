@@ -45,7 +45,19 @@ The City's own dashboards report request *volumes*. This project measures
    scope. `03_build_metrics.R` writes `output/service_classification.csv` as an
    auditable record of every category → class and whether it was excluded. In
    the 2023→ frame this keeps ~79% of requests (the responsiveness class).
-6. **Equity overlay, tested not asserted.** The headline question — *is the gap
+6. **Seasonal services measured in-season.** Snow/ice field services receive
+   ~zero requests outside winter; the rare off-season ones are operationally
+   unrepresentative and close 2–4× faster, biasing the in-season number
+   optimistic and making community comparisons unlike-for-unlike (a community
+   whose few requests happened to land off-season looks artificially fast).
+   Categories whose requests are ≥85% winter (Nov–Mar) — exactly the six Calgary
+   snow/ice categories, detected data-drivenly with a clean gap to the next
+   category at 0.79 — are scored on their **active season only**. The flag is by
+   request *timing*, never resolution time (so it cannot be circular with the
+   metric it feeds), and `03_build_metrics.R` writes `output/seasonality.csv` as
+   an auditable record. Every scorecard/citywide row carries a `season_scope` of
+   `winter-only` or `all-year`. Policy in `config/seasonal.R`.
+7. **Equity overlay, tested not asserted.** The headline question — *is the gap
    systematic?* — is answered against the City's official Calgary Equity Index
    (`xeek-u7v8`, 5-domain weighted score), joined to communities and correlated
    with each cell's within-category percentile rank. The test reports a pooled
@@ -57,6 +69,16 @@ The City's own dashboards report request *volumes*. This project measures
    systematically slower. A handful of categories show signals in either
    direction (see `output/equity_association_by_category.csv`), but they do not
    aggregate to a structural gap.
+8. **Demand normalized per household.** Raw request volume mostly tracks
+   community *size*. To make it comparable, `06_ingest_households.R` joins the
+   City's 2021 federal-census household counts (`msjx-5ygv`) and computes
+   annualized responsiveness requests per 1,000 households per community — a
+   demand/intensity context layer (the resolution-time scorecard is unchanged).
+   Because a 2021 base is a stale denominator for communities that grew since,
+   the rate is flagged low-confidence below 500 households (new-growth areas,
+   e.g. Pine Creek's implied ~17 requests/household/yr) and absent for post-2021
+   communities — the same coverage limit as the equity overlay. Surfaced in the
+   dashboard's community view.
 
 ## Setup (one time)
 
@@ -84,22 +106,28 @@ via PR (see PLAN.md working agreements).
 |------|--------|--------------|---------|
 | 1 | `R/01_discover_schema.R` | Pulls 25 live rows, diffs against `config/column_map.R`, snapshots schema to `docs/`. **Fix the column map if any row reports FALSE.** | seconds |
 | 2 | `R/02_ingest_requests.R` | Full windowed ingest → `data/processed/yyc311.sqlite`. Resumable; re-runs only touch the trailing 6-month refresh band. | hours (first run) |
-| 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), then builds `scorecard`, `citywide`, and `service_class` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`). | minutes |
+| 3 | `R/03_build_metrics.R` | Classifies request types and excludes non-responsiveness categories (`config/service_classes.R`), restricts winter-only services (snow/ice) to their active season (`config/seasonal.R`), then builds `scorecard`, `citywide`, `service_class`, and `seasonality` tables → SQLite + `output/*.csv` (incl. `service_classification.csv`, `seasonality.csv`). | minutes |
 | 4 | `R/04_ingest_equity.R` | Pulls the Calgary Equity Index, builds a community → equity-score crosswalk (`equity_index` table) → SQLite + `output/equity_index.csv`. | seconds |
 | 5 | `R/05_equity_analysis.R` | Tests whether within-category responsiveness is systematically associated with community equity → `equity_association` table + `output/equity_association_by_category.csv`. | seconds |
+| 6 | `R/06_ingest_households.R` | Pulls 2021 census household counts (`msjx-5ygv`) and normalizes 311 volume to annualized requests per 1,000 households per community (`community_households` table), flagging low-confidence rates on stale/small 2021 bases → SQLite + `output/community_households.csv`. | seconds |
 
 ## Project layout
 
 ```
 config/column_map.R      single source of truth for Socrata field names
 config/service_classes.R request-type classifier + exclusion policy
+config/seasonal.R        winter-only seasonal detection + active-season restriction
+app.R                    shinyapps.io entrypoint (bundles shiny/ + shared code)
+deploy/                  build_deploy_db.R, deploy.R, DEPLOY.md (publish runbook),
+                         refresh.ps1 + register_refresh_task.ps1 (scheduled refresh)
 R/00_setup.R             packages, token, paths — sourced by every script
-R/01..05_*.R             pipeline steps, in run order
+R/01..06_*.R             pipeline steps, in run order
 R/fn/fn_socrata.R        SoQL URL builder, windowed fetch (Roxygen2)
 R/fn/fn_db.R             SQLite schema, upserts, ingest log (Roxygen2)
 R/fn/fn_metrics.R        survival frame, KM median, scorecard (Roxygen2)
 R/fn/fn_equity.R         equity fetch, community crosswalk, association (Roxygen2)
-tests/                   metric/DB/classify/equity tests (Rscript tests/test_*.R)
+R/fn/fn_households.R     household fetch, demand-per-household normalization (Roxygen2)
+tests/                   metric/DB/classify/seasonal/equity/households tests (Rscript tests/test_*.R)
 data/processed/          yyc311.sqlite (gitignored)
 docs/                    tracker HTML + state JSON, schema snapshot
 output/                  scorecard CSVs (gitignored)
@@ -123,11 +151,61 @@ Verify against `docs/schema_snapshot.txt` after running step 1.
 | `km_lcl` / `km_ucl` (derived) | 95% confidence bounds on the KM median; NA when a bound is unreached |
 | `backlog_gap` (derived) | KM median − naive median; large ⇒ chronic backlog |
 | `distinguishable_from_citywide` (derived) | TRUE when a cell's KM-median CI excludes the citywide-category median |
+| `season_scope` (derived) | `winter-only` for in-season snow/ice categories (scored Nov–Mar), `all-year` otherwise |
+
+The per-household demand layer lives in its own `community_households` table
+(`comm_code`, `comm_name`, `households`, `avg_hh_size`, `n_requests`,
+`req_per_1k_hh_yr`, `reliable_base`): `req_per_1k_hh_yr` is annualized
+responsiveness requests per 1,000 households, and `reliable_base = FALSE` flags
+communities whose 2021 household base is too small/stale to trust.
+
+## Publishing the dashboard
+
+The Shiny dashboard deploys to [shinyapps.io](https://www.shinyapps.io). The full
+store is too large to bundle, so `deploy/build_deploy_db.R` writes a slim
+`yyc311_deploy.sqlite` (the precomputed tables plus only the scored-cell request
+rows the on-demand KM curves need, ~188 MB); `global.R` prefers it when present
+and reads the censoring snapshot from its `meta` table. `deploy/deploy.R` bundles
+an explicit allow-list (`app.R`, the `config/` + `R/fn/fn_metrics.R` it sources,
+`shiny/`, and the slim DB) — never the full store — and pushes via `rsconnect`.
+
+One-time: create a shinyapps.io account and run `rsconnect::setAccountInfo()` with
+your token. Then, from the project root:
+
+```sh
+Rscript deploy/build_deploy_db.R   # rebuild the slim DB
+Rscript deploy/deploy.R            # bundle + push
+```
+
+Full steps and limits in `deploy/DEPLOY.md`. The **Open Government Licence – City
+of Calgary** attribution is shown in the app footer (required on anything
+published).
+
+## Scheduled refresh
+
+`deploy/refresh.ps1` re-ingests the trailing 6-month band (the ingest is
+resumable) and rebuilds the downstream layers — metrics → equity test → household
+demand → slim deploy DB — logging to `logs/refresh-<timestamp>.log`. Register it
+with Windows Task Scheduler (daily at 03:00 by default):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File deploy/register_refresh_task.ps1
+```
+
+Validate the orchestration without hitting the portal via `refresh.ps1 -DryRun`.
+Change cadence with `-Time`, or remove the task with `Unregister-ScheduledTask
+-TaskName "Calgary311 Scorecard Refresh"`. R must be on `PATH` (or installed under
+`C:\Program Files\R`). The equity index (2021, static) is not auto-refreshed; a
+manual redeploy (`deploy/deploy.R`) publishes the refreshed data.
 
 ## Known caveats to carry into any write-up
 
 - Request *reporting* propensity varies by community; this measures the
-  City's response to reported issues, not underlying issue prevalence.
+  City's response to reported issues, not underlying issue prevalence. The
+  per-household demand layer (`06_ingest_households.R`) quantifies that volume
+  per 1,000 households but uses a 2021 census base, so it over-states
+  communities that grew since 2021 and is flagged low-confidence (or absent)
+  there; it is context, not part of the resolution-time scorecard.
 - Some categories auto-close or close administratively (tracker task 9
   defines exclusions before headline claims).
 - Pre-2021 operational practice may differ; default analysis window is the

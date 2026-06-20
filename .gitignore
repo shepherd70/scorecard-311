@@ -29,6 +29,9 @@ output/*
 data/raw/*
 !data/raw/.gitkeep
 
+# Scheduled-refresh logs
+logs/
+
 # OS
 .DS_Store
 Thumbs.db
