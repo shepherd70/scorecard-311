@@ -12,6 +12,13 @@ ui <- bslib::page_navbar(
 
   bslib::nav_panel("Citywide ranking",  mod_citywide_ranking_ui("rank")),
   bslib::nav_panel("Community detail",  mod_community_detail_ui("detail")),
+  bslib::nav_menu(
+    "Extended analysis",
+    bslib::nav_panel("Over time",         mod_trends_ui("trends")),
+    bslib::nav_panel("Demand vs. load",   mod_coupling_ui("coupling")),
+    bslib::nav_panel("Open backlog",      mod_backlog_ui("backlog")),
+    bslib::nav_panel("Spatial hot-spots", mod_spatial_ui("spatial"))
+  ),
 
   bslib::nav_spacer(),
   bslib::nav_item(

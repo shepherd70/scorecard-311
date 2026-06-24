@@ -78,17 +78,32 @@ print(as.data.frame(utils::head(aged[order(-aged$median_age_days), ], 8)), row.n
 cat("\n=== Oldest individual open requests ===\n")
 print(as.data.frame(utils::head(backlog_oldest, 8)), row.names = FALSE)
 
+# One-row headline summary (median age can't be recomputed in the slim deploy DB,
+# which omits the open-but-unscored request rows -- so persist it here).
+backlog_overall <- dplyr::tibble(
+  snapshot        = format(snapshot, "%Y-%m-%d"),
+  n_open          = n_open,
+  median_age_days = stats::median(open_df$age_days),
+  p90_age_days    = stats::quantile(open_df$age_days, 0.90, names = FALSE),
+  share_over_365  = over_365 / n_open,
+  share_over_730  = over_730 / n_open,
+  oldest_age_days = max(open_df$age_days)
+)
+
 # Persist -----------------------------------------------------------------------
 DBI::dbWriteTable(con, "backlog_aging",        backlog_aging,        overwrite = TRUE)
 DBI::dbWriteTable(con, "backlog_distribution", backlog_distribution, overwrite = TRUE)
 DBI::dbWriteTable(con, "backlog_oldest",       backlog_oldest,       overwrite = TRUE)
+DBI::dbWriteTable(con, "backlog_overall",      backlog_overall,      overwrite = TRUE)
 if (requireNamespace("readr", quietly = TRUE)) {
   readr::write_csv(backlog_aging,        here::here("output", "backlog_aging.csv"))
   readr::write_csv(backlog_distribution, here::here("output", "backlog_distribution.csv"))
   readr::write_csv(backlog_oldest,       here::here("output", "backlog_oldest.csv"))
+  readr::write_csv(backlog_overall,      here::here("output", "backlog_overall.csv"))
 } else {
   utils::write.csv(backlog_aging,        here::here("output", "backlog_aging.csv"),        row.names = FALSE)
   utils::write.csv(backlog_distribution, here::here("output", "backlog_distribution.csv"), row.names = FALSE)
   utils::write.csv(backlog_oldest,       here::here("output", "backlog_oldest.csv"),       row.names = FALSE)
+  utils::write.csv(backlog_overall,      here::here("output", "backlog_overall.csv"),      row.names = FALSE)
 }
-message("\nWrote backlog_aging + backlog_distribution + backlog_oldest.")
+message("\nWrote backlog_aging + backlog_distribution + backlog_oldest + backlog_overall.")

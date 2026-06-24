@@ -51,7 +51,12 @@ snapshot <- max(c(snap$a, snap$b), na.rm = TRUE)
 
 # Precomputed tables to carry over (whichever exist).
 want    <- c("scorecard", "citywide", "equity_index", "seasonality",
-             "community_households")
+             "community_households",
+             # extended-analysis layers (tasks 23-26)
+             "temporal_trends", "temporal_trend_summary", "temporal_overall",
+             "demand_coupling", "demand_coupling_monthly", "demand_coupling_overall",
+             "backlog_aging", "backlog_distribution", "backlog_oldest", "backlog_overall",
+             "spatial_communities", "spatial_autocorr", "spatial_overall")
 present <- intersect(want, DBI::dbListTables(src))
 
 dst <- DBI::dbConnect(RSQLite::SQLite(), DEPLOY_DB)

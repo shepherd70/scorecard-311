@@ -116,6 +116,10 @@ in `docs/scorecard-311-data-story.md`.
    of slowness is **operational, not socioeconomic**. Hand-rolled Moran's I / Gi\*
    in base R — no `sf`/`spdep`.
 
+All four are also surfaced as **dashboard tabs** — an *Extended analysis* menu in
+the Shiny app (Over time · Demand vs. load · Open backlog · Spatial hot-spots),
+reading the same precomputed tables.
+
 ## Setup (one time)
 
 Clone the repo, then restore the pinned package versions with `renv`. Opening R
@@ -183,7 +187,9 @@ tests/                   metric/DB/classify/seasonal/equity/households + trends/
 data/processed/          yyc311.sqlite (gitignored)
 docs/                    tracker HTML + state JSON, schema snapshot
 output/                  scorecard CSVs (gitignored)
-shiny/                   dashboard (Draft 2 — see tracker tasks 14–16)
+shiny/                   dashboard: scorecard + extended-analysis tabs (tasks 14-16, 27)
+shiny/modules/           mod_citywide_ranking, _community_detail, _trends,
+                         _coupling, _backlog, _spatial
 ```
 
 ## Data dictionary (internal names)
