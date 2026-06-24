@@ -29,6 +29,8 @@ eq("AT - Property Tax Account Inquiry",        "informational")
 eq("Community Safety - Information Request",   "informational")
 eq("Roads - Employee Complaint - Compliment",  "feedback")
 eq("CT AC - Trip Feedback - CTA",              "feedback")
+eq("311 Contact Us",                           "channel")  # non-closing contact channel (task 25)
+eq("Customer Service - Contact Us",            "channel")  # breadth: any '... Contact Us' is a channel
 eq("Active Living Program Application",        "application")
 eq("Roads - Safety and Education",             "application")
 eq("RSP - Subsidized Programs - Fair Entry",   "application")  # subsidy enrolment
@@ -55,6 +57,9 @@ eq("WRS - New Service - Carts",               "responsiveness")  # cart delivery
 eq("CBS Inspection - SCP - New Home",         "responsiveness")  # fast inspection
 eq("PSD - Backlane Paving Construction",      "responsiveness")
 eq("CBS Inspection - Gas Fireplace Installation", "responsiveness")
+# 'Contact' WITHOUT the 'Contact Us' phrase must stay responsiveness
+# (guards against a future over-broad channel pattern).
+eq("WRS - Contact for Bulk Item Pickup",      "responsiveness")
 
 # T4 -- NA handling and vectorization -----------------------------------------
 v <- c("Roads - Pothole Maintenance", NA, "AT - Property Tax Account Inquiry")

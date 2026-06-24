@@ -8,8 +8,9 @@
 #                not field-service responses. The scorecard answers "how fast
 #                does the City fix a reported problem"; categories that are
 #                inquiries, feedback, applications, multi-year capital works,
-#                or dead/renamed stubs answer a different question and would
-#                distort within-category comparisons and citywide baselines.
+#                non-closing contact channels, or dead/renamed stubs answer a
+#                different question and would distort within-category
+#                comparisons and citywide baselines.
 # LOGIC        : classify_service() applies ORDERED, first-match-wins regex
 #                rules to the service_name string and returns one class label.
 #                Classification is by the NATURE of the request (its name),
@@ -39,6 +40,10 @@ SERVICE_CLASS_RULES <- list(
        pattern = "Compliment|Feedback|Recognition|Thank You|Chatbot|Dashboard Feedback",
        ic = TRUE,
        why = "Compliments, complaints-about-staff, and feedback channels -- not a service request."),
+  list(label = "channel",
+       pattern = "\\bContact Us\\b",
+       ic = TRUE,
+       why = "Non-closing contact-intake channel (e.g. '311 Contact Us') -- a contact log that is opened but rarely closed (~98% still open), not a field-service response. Surfaced by the open-backlog layer (task 25), where it was ~39% of all open rows; excluding here keeps it out of every responsiveness layer at the source."),
   list(label = "application",
        pattern = "Application|Booking|Registration\\b|\\bEducation\\b|Program Application|Subsidized",
        ic = TRUE,
@@ -80,4 +85,5 @@ classify_service <- function(service_name) {
 SERVICE_CLASS_LEVELS <- c("responsiveness",
                           vapply(SERVICE_CLASS_RULES, `[[`, "", "label"))
 RESPONSIVENESS_EXCLUDED_CLASSES <- c("informational", "application",
-                                     "feedback", "capital", "deprecated")
+                                     "feedback", "capital", "deprecated",
+                                     "channel")
