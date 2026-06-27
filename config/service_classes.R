@@ -45,9 +45,17 @@ SERVICE_CLASS_RULES <- list(
        why = "Program/event applications, bookings, registrations, education initiatives, subsidy enrolment (Fair Entry) -- enrolment, not problem response."),
   list(label = "informational",
        pattern = paste0("Inquir|Information|\\bAccount|eBill|TIPP|Billing|Accounts Payable|Census|Code Inquiry",
-                        "|\\bRIM\\b|Property Research|Property Tax.*(?:Document|Bill|Statement|Charge)"),
+                        "|\\bRIM\\b|Property Research|Property Tax.*(?:Document|Bill|Statement|Charge)",
+                        "|Contact Us"),
        ic = TRUE,
-       why = "Inquiries, information requests, records research (RIM/property research), tax/billing account & document handling -- answering a question or retrieving a record, not fixing a problem."),
+       why = paste0("Inquiries, information requests, records research (RIM/property research), ",
+                    "tax/billing account & document handling, and the general '311 Contact Us' ",
+                    "intake channel -- answering a question, retrieving a record, or logging a ",
+                    "contact, not fixing a problem. '311 Contact Us' is a non-closing channel ",
+                    "(98% open >1yr) that otherwise inflated the open-backlog (~39% of open ",
+                    "requests) and responsiveness frames; classified by NATURE (a contact ",
+                    "channel), not by its (non-)resolution time. The pattern requires 'Contact ",
+                    "Us' (not bare 'Contact') so it cannot capture field services.")),
   # capital: deliberately NARROW. NEW is case-sensitive (the City's uppercase
   # convention for new-asset install requests). Fast inspections that merely
   # contain 'New'/'Installation' (e.g. 'New Home' inspections) stay

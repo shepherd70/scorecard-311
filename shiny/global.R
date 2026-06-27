@@ -29,12 +29,20 @@ source(file.path(root, "config", "service_classes.R"))
 source(file.path(root, "config", "seasonal.R"))
 source(file.path(root, "R", "fn", "fn_metrics.R"))
 
-# Prefer the slim deploy DB (deploy/build_deploy_db.R) when it is present -- it
-# carries the same tables plus scored-cell request rows, and is what ships to
-# shinyapps.io. Fall back to the full local store otherwise.
-DEPLOY_DB <- file.path(root, "data", "processed", "yyc311_deploy.sqlite")
-FULL_DB   <- file.path(root, "data", "processed", "yyc311.sqlite")
-DB_PATH   <- if (file.exists(DEPLOY_DB)) DEPLOY_DB else FULL_DB
+# DB selection. An explicit override (set by the serverless shinylive bundle's
+# app.R, or by tests) wins. Otherwise prefer the slim deploy DB (build_deploy_db.R)
+# -- precomputed tables plus scored-cell request rows, what shipped to
+# shinyapps.io -- then the precomputed shinylive DB (build_shinylive_data.R, no
+# request rows), then the full local store.
+DEPLOY_DB    <- file.path(root, "data", "processed", "yyc311_deploy.sqlite")
+SHINYLIVE_DB <- file.path(root, "data", "processed", "yyc311_shinylive.sqlite")
+FULL_DB      <- file.path(root, "data", "processed", "yyc311.sqlite")
+DB_PATH <- getOption("scorecard311.db", default = NULL)
+if (is.null(DB_PATH)) {
+  DB_PATH <- if (file.exists(DEPLOY_DB)) DEPLOY_DB
+             else if (file.exists(SHINYLIVE_DB)) SHINYLIVE_DB
+             else FULL_DB
+}
 if (!file.exists(DB_PATH)) {
   stop("Database not found at ", DB_PATH,
        " -- run R/02_ingest_requests.R and R/03..06, or deploy/build_deploy_db.R.")
@@ -105,6 +113,12 @@ SCORED        <- dplyr::filter(scorecard, !is.na(km_median_days))
 CATEGORIES    <- sort(unique(SCORED$service_name))
 COMMUNITIES   <- sort(unique(SCORED$comm_name))
 
+# Precomputed KM curves (deploy/build_shinylive_data.R) -- present only in the
+# serverless shinylive bundle, which omits the raw request rows. When present we
+# read each cell's curve baked at build time; otherwise we fit it live (below).
+HAS_PRECOMPUTED <- all(c("cell_curves", "cell_index") %in% DBI::dbListTables(con))
+cell_index_lut  <- if (HAS_PRECOMPUTED) .tbl("cell_index") else NULL
+
 #' Rebuild a community x category survival frame on demand (for KM curves).
 #' Returns a tibble with t_days/event (from prep_survival_frame), or NULL.
 cell_survival <- function(comm, svc) {
@@ -119,6 +133,39 @@ cell_survival <- function(comm, svc) {
   frame <- prep_survival_frame(raw, snapshot = SNAPSHOT)
   if (svc %in% SEASONAL_NAMES) frame <- restrict_to_winter(frame, SEASONAL_NAMES)
   frame
+}
+
+#' Kaplan-Meier step function for one community x category as a tibble of
+#' day / surv / lower / upper (survival proportions in [0,1]), with the (0, 1)
+#' origin prepended so it renders identically to plot.survfit. Source is the
+#' precomputed cell_curves table when present (serverless bundle), else a live
+#' survfit over the request rows. Returns NULL when no curve can be drawn.
+km_steps <- function(comm, svc) {
+  if (HAS_PRECOMPUTED) {
+    cid <- cell_index_lut$cell_id[cell_index_lut$comm_name == comm &
+                                    cell_index_lut$service_name == svc]
+    if (length(cid) != 1L) return(NULL)
+    cur <- DBI::dbGetQuery(con,
+      "SELECT day, surv_pm, lower_pm, upper_pm FROM cell_curves
+       WHERE cell_id = ? ORDER BY day", params = list(cid))
+    if (nrow(cur) == 0L) return(NULL)
+    out <- dplyr::tibble(day = as.numeric(cur$day), surv = cur$surv_pm / 1000,
+                         lower = cur$lower_pm / 1000, upper = cur$upper_pm / 1000)
+  } else {
+    sf <- cell_survival(comm, svc)
+    if (is.null(sf) || sum(sf$event) == 0L) return(NULL)
+    fit <- survival::survfit(survival::Surv(t_days, event) ~ 1, data = sf)
+    out <- dplyr::tibble(day = as.numeric(fit$time), surv = fit$surv,
+                         lower = fit$lower, upper = fit$upper)
+  }
+  out <- dplyr::arrange(out, day)
+  # Prepend the (0, 1) origin survfit omits, so the step starts at 100% open
+  # (kept even when the first event is a same-day closure, so the drop shows).
+  if (out$day[1] > 0 || out$surv[1] < 1) {
+    out <- dplyr::bind_rows(
+      dplyr::tibble(day = 0, surv = 1, lower = 1, upper = 1), out)
+  }
+  out
 }
 
 # Modules ----------------------------------------------------------------------

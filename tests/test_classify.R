@@ -36,6 +36,7 @@ eq("DBBS - RIM - Property Research",           "informational")
 eq("CBS - RIM - Property Research",            "informational")
 eq("Finance - ONLINE Property Tax Document Request",  "informational")
 eq("AT - Property Tax Bill and Statement Request",    "informational")
+eq("311 Contact Us",                                  "informational")  # non-closing intake channel
 eq("Roads - NEW Signal, Left Turn or Pedestrian Light Request", "capital")
 eq("Roads - Sidewalk Installation and Accessibility",           "capital")
 eq("ZZZ Business Safety - Business Licence Concern", "deprecated")
@@ -55,6 +56,7 @@ eq("WRS - New Service - Carts",               "responsiveness")  # cart delivery
 eq("CBS Inspection - SCP - New Home",         "responsiveness")  # fast inspection
 eq("PSD - Backlane Paving Construction",      "responsiveness")
 eq("CBS Inspection - Gas Fireplace Installation", "responsiveness")
+eq("Roads - Contact Maintenance Crew",        "responsiveness")  # bare 'Contact' (no 'Us') is not the intake channel
 
 # T4 -- NA handling and vectorization -----------------------------------------
 v <- c("Roads - Pothole Maintenance", NA, "AT - Property Tax Account Inquiry")

@@ -83,13 +83,17 @@ mod_community_detail_server <- function(id) {
 
     output$km_curve <- renderPlot({
       req(input$community, input$category)
-      sf <- cell_survival(input$community, input$category)
-      validate(need(!is.null(sf) && sum(sf$event) > 0,
+      st <- km_steps(input$community, input$category)
+      validate(need(!is.null(st) && nrow(st) > 1,
                     "No closed requests to estimate a curve."))
-      fit <- survival::survfit(survival::Surv(t_days, event) ~ 1, data = sf)
       op <- par(mar = c(4, 4, 1, 1)); on.exit(par(op))
-      plot(fit, conf.int = TRUE, mark.time = FALSE, lwd = 2, col = "#4fc3f7",
+      # Step function -- precomputed at build time in the serverless bundle, else
+      # a live survfit. Drawn by hand so both sources render identically: solid
+      # survival step + dashed 95% CI steps (as plot.survfit would).
+      plot(st$day, st$surv, type = "s", lwd = 2, col = "#4fc3f7", ylim = c(0, 1),
            xlab = "Days since request", ylab = "Share still open")
+      lines(st$day, st$lower, type = "s", col = "#4fc3f7", lty = 2)
+      lines(st$day, st$upper, type = "s", col = "#4fc3f7", lty = 2)
       abline(h = 0.5, col = "grey60", lty = 3)
       cwm <- dplyr::filter(citywide, service_name == input$category)$km_median_days
       if (length(cwm) == 1 && !is.na(cwm)) {
