@@ -45,3 +45,7 @@ desktop.ini
 *.sqlite-wal
 *.sqlite-shm
 !data/processed/.gitkeep
+
+# Serverless shinylive build (assembled app dir + exported static site) -- both
+# are reproducible artifacts of deploy/build_shinylive_app.R + shinylive::export.
+/deploy/shinylive_build/
