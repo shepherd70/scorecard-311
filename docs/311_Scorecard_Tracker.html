@@ -92,7 +92,9 @@ const TASKS = [
   {id: 24, program: 'Extended Analysis',    milestone: 'Extension', task: 'Demand-responsiveness coupling: does within-category resolution slow when request volume surges?'},
   {id: 25, program: 'Extended Analysis',    milestone: 'Extension', task: 'Open-backlog aging: age distribution of currently-open requests + oldest-open leaderboard'},
   {id: 26, program: 'Extended Analysis',    milestone: 'Extension', task: 'Spatial hot-spots: Moran I / Getis-Ord on within-category ranks over community centroids'},
-  {id: 27, program: 'Shiny Dashboard',      milestone: 'Extension', task: 'Surface the four extended-analysis layers as dashboard tabs + redeploy'}
+  {id: 27, program: 'Shiny Dashboard',      milestone: 'Extension', task: 'Surface the four extended-analysis layers as dashboard tabs + redeploy'},
+  {id: 28, program: 'Metric Layer',         milestone: 'Extension', task: "Exclude '311 Contact Us' non-closing contact channel from responsiveness (task-25 data-quality flag); rebuild all analysis layers"},
+  {id: 29, program: 'Deployment & Rollout', milestone: 'Extension', task: 'Migrate dashboard to serverless shinylive on Cloudflare Pages (krevian.com subdomain)'}
 ];
 
 const PROGRAM_ORDER = ['Data Pipeline','Metric Layer','Equity Overlay',
