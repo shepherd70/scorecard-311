@@ -52,3 +52,6 @@ desktop.ini
 
 # wrangler (Cloudflare Pages CLI) local state/cache -- created by `wrangler pages deploy`
 .wrangler/
+
+# Local Claude/agent tool settings (machine-specific)
+.claude/
