@@ -144,7 +144,7 @@ effects_aft <- dplyr::tibble(
 resolution_effects <- dplyr::bind_rows(effects_cox, effects_aft)
 
 # Out-of-time validation: concordance + 90-day calibration ---------------------
-eta_test <- as.numeric(stats::predict(aft_tr, newdata = test, type = "lp"))
+eta_test <- aft_lp(aft_tr, test)   # aliased-safe (predict lp NAs out on NA coefs)
 c_aft <- harrell_c(test$t_days, test$event, -eta_test)     # -eta: higher = sooner
 c_cox <- harrell_c(test$t_days, test$event,
                    as.numeric(stats::predict(cox_tr, newdata = test, type = "lp")))

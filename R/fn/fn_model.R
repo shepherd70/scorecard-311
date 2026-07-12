@@ -250,6 +250,34 @@ fit_cox <- function(frame, use_frailty = FALSE) {
   survival::coxph(f, data = frame)
 }
 
+#' Aliased-coefficient-safe AFT linear predictor
+#'
+#' predict.survreg(type = "lp") computes X %*% coef, so a single aliased (NA)
+#' coefficient -- e.g. a context column that is constant or collinear in the
+#' training frame -- turns EVERY newdata prediction into NA, even though survreg
+#' itself just drops the aliased column in-sample. Rebuild the linear predictor
+#' from the model matrix using only the estimable coefficients, matching the
+#' fit's own linear.predictors.
+#'
+#' @param fit survreg fit from fit_aft().
+#' @param newdata Tibble of rows to predict.
+#' @return Numeric vector: the linear predictor eta for each row.
+#' @export
+aft_lp <- function(fit, newdata) {
+  beta <- stats::coef(fit)
+  ok   <- !is.na(beta)
+  if (!all(ok)) {
+    warning("Aliased AFT coefficient(s) dropped from the linear predictor ",
+            "(collinear/constant in training): ",
+            paste(names(beta)[!ok], collapse = ", "), call. = FALSE)
+  }
+  tt <- stats::delete.response(stats::terms(fit))
+  mf <- stats::model.frame(tt, data = newdata, xlev = fit$xlevels,
+                           na.action = stats::na.pass)
+  X  <- stats::model.matrix(tt, mf, contrasts.arg = fit$contrasts)
+  as.numeric(X[, names(beta)[ok], drop = FALSE] %*% beta[ok])
+}
+
 #' AFT survival function S(t | x), in closed form
 #'
 #' Exact, vectorized S(t|x) from the linear predictor and scale of a fitted
@@ -262,7 +290,7 @@ fit_cox <- function(frame, use_frailty = FALSE) {
 #' @return Numeric matrix nrow(newdata) x length(times) of S(t|x).
 #' @export
 aft_survival <- function(fit, newdata, times) {
-  eta   <- as.numeric(stats::predict(fit, newdata = newdata, type = "lp"))
+  eta   <- aft_lp(fit, newdata)
   scale <- fit$scale
   dist  <- fit$dist
   z <- outer(eta, log(times), function(e, lt) (lt - e) / scale)  # (n x k)
@@ -300,7 +328,16 @@ horizon_probs_aft <- function(fit, newdata, horizons = RESOLUTION_HORIZONS) {
 #' @return Numeric vector of predicted medians (days).
 #' @export
 aft_median <- function(fit, newdata) {
-  as.numeric(stats::predict(fit, newdata = newdata, type = "quantile", p = 0.5))
+  # Closed form (t_p = exp(eta + scale * q_err(p)), p = 0.5) on the aliased-safe
+  # linear predictor; predict(type = "quantile") has the same NA-coefficient
+  # failure mode as type = "lp".
+  q0 <- switch(fit$dist,
+    lognormal   = 0,
+    loglogistic = 0,
+    weibull     = log(log(2)),
+    exponential = log(log(2)),
+    stop("Unsupported AFT dist for closed-form median: ", fit$dist))
+  exp(aft_lp(fit, newdata) + fit$scale * q0)
 }
 
 #' Nonparametric P(resolved <= horizon) via Kaplan-Meier
