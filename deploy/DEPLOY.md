@@ -41,7 +41,10 @@ exact same app code runs in both targets.
 
 ### Each deploy
 
-From the project root, with the pipeline already run (`R/03`–`R/10`):
+Automated: the scheduled refresh (`deploy/refresh.sh`, daily via Task Scheduler →
+`wsl.exe`; see README **Scheduled refresh**) runs the pipeline, rebuilds the
+bundle, and publishes. Manually, from the project root with the pipeline already
+run (`R/03`–`R/10`):
 
 ```sh
 Rscript deploy/build_shinylive_data.R   # 1. precompute KM curves -> data/processed/yyc311_shinylive.sqlite (<25 MiB)
