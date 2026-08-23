@@ -158,7 +158,7 @@ via PR (see PLAN.md working agreements).
 > Steps 7–10 are the **extended-analysis** layers (tracker tasks 23–26): they read
 > the request store / scorecard built by steps 2–3 and add the time, load, space,
 > and live-backlog dimensions the cross-sectional scorecard lacks. The daily
-> refresh (`deploy/refresh.ps1`) runs them after step 3. See **Extended analysis**
+> refresh (`deploy/refresh.sh`) runs them after step 3. See **Extended analysis**
 > above and `docs/scorecard-311-data-story.md` for the findings.
 
 ## Project layout
@@ -169,7 +169,7 @@ config/service_classes.R request-type classifier + exclusion policy
 config/seasonal.R        winter-only seasonal detection + active-season restriction
 app.R                    shinyapps.io entrypoint (bundles shiny/ + shared code)
 deploy/                  build_deploy_db.R, deploy.R, DEPLOY.md (publish runbook),
-                         refresh.ps1 + register_refresh_task.ps1 (scheduled refresh)
+                         refresh.sh + register_refresh_task.ps1 (scheduled refresh)
 R/00_setup.R             packages, token, paths — sourced by every script
 R/01..06_*.R             core pipeline (ingest → scorecard → equity → households)
 R/07..10_*.R             extended analysis (trends, coupling, backlog, spatial)
@@ -241,20 +241,29 @@ published).
 
 ## Scheduled refresh
 
-`deploy/refresh.ps1` re-ingests the trailing 6-month band (the ingest is
-resumable) and rebuilds the downstream layers — metrics → equity test → household
-demand → slim deploy DB — logging to `logs/refresh-<timestamp>.log`. Register it
-with Windows Task Scheduler (daily at 03:00 by default):
+`deploy/refresh.sh` (WSL/Linux) re-ingests the trailing 6-month band (the ingest
+is resumable), rebuilds the downstream layers — metrics → equity test → household
+demand → trends → coupling → backlog → spatial — then rebuilds the serverless
+shinylive bundle and publishes it to Cloudflare Pages, logging every step to
+`logs/refresh-<timestamp>.log`. Any failure writes `FAILED at <step>` to the log
+via an EXIT trap; `Refresh complete OK` appears only after a successful publish.
+(The original PowerShell version never completed a scheduled run — see
+`docs/refresh-postmortem-2026-08-23.md`.)
+
+It runs under Windows Task Scheduler through `wsl.exe` (daily at 03:00 by
+default, catching up on wake if the machine was asleep). Register from Windows
+PowerShell:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File deploy/register_refresh_task.ps1
 ```
 
-Validate the orchestration without hitting the portal via `refresh.ps1 -DryRun`.
-Change cadence with `-Time`, or remove the task with `Unregister-ScheduledTask
--TaskName "Calgary311 Scorecard Refresh"`. R must be on `PATH` (or installed under
-`C:\Program Files\R`). The equity index (2021, static) is not auto-refreshed; a
-manual redeploy (`deploy/deploy.R`) publishes the refreshed data.
+Validate the orchestration without hitting the portal via
+`deploy/refresh.sh --dry-run`. Change cadence with `-Time`, or remove the task
+with `Unregister-ScheduledTask -TaskName "Calgary311 Scorecard Refresh"`.
+Requires in WSL: R with the project renv, Node (for `npx wrangler`), a one-time
+`npx wrangler login`, and `YYC_APP_TOKEN` in `~/.Renviron`. The equity index
+(2021, static) is not auto-refreshed.
 
 ## Known caveats to carry into any write-up
 
