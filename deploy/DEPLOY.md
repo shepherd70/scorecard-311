@@ -42,7 +42,7 @@ exact same app code runs in both targets.
 ### Each deploy
 
 Automated: the scheduled refresh (`deploy/refresh.sh`, daily via Task Scheduler →
-`wsl.exe`; see README **Scheduled refresh**) runs the pipeline, rebuilds the
+`wsl.exe`; see README **Deployment & refresh**) runs the pipeline, rebuilds the
 bundle, and publishes. Manually, from the project root with the pipeline already
 run (`R/03`–`R/10`):
 
