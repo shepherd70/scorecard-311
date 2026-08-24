@@ -5,7 +5,7 @@
 # =============================================================================
 
 ui <- bslib::page_navbar(
-  title = "Calgary 311 — Responsiveness Scorecard",
+  title = "Calgary 311 Response Times",
   theme = bslib::bs_theme(version = 5, bootswatch = "darkly",
                           primary = "#4fc3f7"),
   fillable = TRUE,
@@ -35,6 +35,8 @@ ui <- bslib::page_navbar(
       "<a href='https://data.calgary.ca/stories/s/Open-Calgary-Terms-of-Use/u45n-7awa' ",
       "target='_blank' rel='noopener'>Open Government Licence – City of Calgary</a>. ",
       "Source: 311 Service Requests (<code>iahh-g8bj</code>), data.calgary.ca. ",
-      "Not affiliated with or endorsed by The City of Calgary."))
+      "Not affiliated with or endorsed by The City of Calgary. ",
+      "Descriptive measurement, not a rating: this reports how long requests ",
+      "take to close, not a score against a target."))
   )
 )
