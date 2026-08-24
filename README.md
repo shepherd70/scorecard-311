@@ -1,8 +1,14 @@
 # scorecard-311
 
-Community-level responsiveness scorecard for City of Calgary 311 service
-requests. Answers, with appropriate statistical care: **which communities get
-faster service, for which request types, and is the gap systematic?**
+**Calgary 311 Response Times** — community-level measurement of how long City
+of Calgary 311 service requests take to close. Answers, with appropriate
+statistical care: **which communities get faster service, for which request
+types, and is the gap systematic?**
+
+Descriptive measurement, not a rating: nothing here is scored against a target
+or rolled into an index — the dashboard reports censoring-aware resolution-time
+estimates and ranks, and leaves judgment to the reader. ("Scorecard" survives
+in the repo, table, and file names for historical reasons.)
 
 Data: [311 Service Requests](https://data.calgary.ca/Services-and-Amenities/311-Service-Requests/iahh-g8bj)
 (`iahh-g8bj`). The full portal table holds **~7.33M rows** (7,331,358 verified

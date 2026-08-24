@@ -42,6 +42,6 @@ rsconnect::deployApp(
   appFiles      = app_files,
   appPrimaryDoc = "app.R",
   appName       = "calgary-311-scorecard",
-  appTitle      = "Calgary 311 - Responsiveness Scorecard",
+  appTitle      = "Calgary 311 Response Times",
   forceUpdate   = TRUE
 )
