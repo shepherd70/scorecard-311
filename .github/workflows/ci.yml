@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      # Posit's binary CRAN mirror — matches renv.lock's repository and keeps
+      # restore to minutes rather than compiling 145 packages from source.
+      RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/jammy/latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2.12.1
+        with:
+          r-version: "4.6.0"
+          use-public-rspm: true
+
+      - name: Restore renv library
+        uses: r-lib/actions/setup-renv@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2.12.1
+
+      # The suite is fully self-contained: every test builds synthetic fixtures
+      # with known answers, so nothing here touches the SQLite store, the
+      # Socrata portal, or YYC_APP_TOKEN. Run them all, then fail once with the
+      # complete list rather than stopping at the first failure.
+      - name: Run test suite
+        run: |
+          failed=(); total=0
+          for f in tests/test_*.R; do
+            total=$((total + 1))
+            echo "::group::$f"
+            if Rscript "$f"; then echo "PASS $f"; else failed+=("$f"); echo "FAIL $f"; fi
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            printf 'FAILED: %s\n' "${failed[@]}"
+            exit 1
+          fi
+          echo "All $total test scripts passed."
